@@ -1,0 +1,111 @@
+@import '@fontsource-variable/plus-jakarta-sans';
+@import './tokens.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.glass {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 24px rgba(80, 40, 50, 0.06);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 30px rgba(80, 40, 50, 0.10);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Hintergrund-Lichtflecken */
+.orbs { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.orb { position: absolute; border-radius: 50%; filter: blur(70px); }
+
+/* Seitenrahmen */
+.page {
+  position: relative; z-index: 1;
+  min-height: 100%;
+  max-width: 560px; margin: 0 auto;
+  padding: calc(16px + var(--safe-top)) 20px calc(var(--tabbar-h) + 40px + var(--safe-bottom));
+}
+.page-header { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.page-title { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+.page-lead { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--ink-80); }
+
+.empty {
+  margin-top: 24px; border-radius: 26px; padding: 28px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+}
+.empty h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.empty p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-70); }
+
+/* Tab-Leiste */
+.tabbar {
+  position: fixed; z-index: 10;
+  left: 16px; right: 16px; bottom: calc(18px + var(--safe-bottom));
+  max-width: 528px; margin: 0 auto;
+  height: var(--tabbar-h); border-radius: 34px;
+  display: flex; gap: 4px; padding: 6px;
+}
+.tab {
+  flex: 1; border-radius: 28px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 12px; font-weight: 600; color: rgba(27, 23, 32, 0.78);
+  transition: background-color .2s ease;
+}
+.tab[aria-current='page'] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+/* Formulare und Knöpfe */
+.page--centered { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding-bottom: calc(40px + var(--safe-bottom)); }
+.card { border-radius: 26px; padding: 18px; margin: 0; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.field-label { margin: 6px 0 0 4px; font-size: 12px; font-weight: 700; color: var(--ink-70); letter-spacing: 0.08em; text-transform: uppercase; }
+.field { height: 52px; border-radius: 26px; padding: 0 18px; font-size: 16px; outline: none; width: 100%; }
+.field:focus-visible { outline: 2px solid var(--ink); }
+.field--code { font-size: 24px; letter-spacing: 0.3em; text-align: center; font-weight: 700; }
+.btn-primary { height: 52px; border-radius: 26px; border: none; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 700; margin-top: 6px; }
+.btn-primary:disabled { opacity: 0.55; }
+.btn-ghost { min-height: 44px; padding: 0 16px; border-radius: 22px; border: none; background: var(--ink-06); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.btn-pill { height: 40px; padding: 0 14px; border-radius: 20px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.link { border: none; background: none; padding: 0; font-weight: 700; text-decoration: underline; }
+.hint { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-70); }
+.error { margin: 0; font-size: 14px; color: #B0261B; font-weight: 600; }
+.section-label { margin: 22px 0 8px 4px; font-size: 12px; font-weight: 700; color: var(--ink-70); letter-spacing: 0.08em; text-transform: uppercase; }
+.segmented { display: flex; padding: 4px; border-radius: 26px; gap: 4px; }
+.segmented button { flex: 1; height: 44px; border: none; border-radius: 22px; background: transparent; font-weight: 600; font-size: 15px; }
+.segmented button[aria-selected='true'] { background: var(--ink); color: #fff; }
+.list { list-style: none; padding: 0 16px; }
+.list li { display: flex; align-items: center; gap: 12px; height: 54px; font-size: 15px; font-weight: 600; border-bottom: 1px solid var(--ink-06); }
+.list li:last-child { border-bottom: none; }
+.members-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; color: var(--ink-80); }
+.avatars { display: flex; }
+.avatars .avatar + .avatar { margin-left: -8px; }
+.avatar { width: 30px; height: 30px; border-radius: 15px; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--bg); flex: none; }
+.avatars .avatar:nth-child(2n) { background: #B9A8FF; }
+.splash { position: fixed; inset: 0; background: var(--bg); }
+code { font-size: 0.92em; background: var(--ink-06); padding: 1px 5px; border-radius: 6px; }

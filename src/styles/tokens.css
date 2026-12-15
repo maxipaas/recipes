@@ -1,0 +1,24 @@
+/* Design-Tokens aus dem Design-Canvas "Rezepte-App" */
+:root {
+  --bg: #F5F1EE;
+  --ink: #1B1720;
+  --ink-80: rgba(27, 23, 32, 0.81);
+  --ink-70: rgba(27, 23, 32, 0.72);
+  --ink-66: rgba(27, 23, 32, 0.66);
+  --ink-06: rgba(27, 23, 32, 0.06);
+  --on-accent: #1A0F0A;
+  --accent: #FF7A45;
+  --orb-pink: #F7A3C8;
+  --orb-lilac: #BBAEFF;
+  --photo: #EBDFD8;
+
+  --font: 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif;
+
+  --radius-pill: 999px;
+  --radius-card: 22px;
+  --radius-sheet: 30px;
+
+  --tabbar-h: 68px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
