@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { useNavigate } from 'react-router'
 import { Orbs } from '../components/Orbs'
 import { supabase } from '../lib/supabase'
 import { errorText, useAuth } from '../lib/auth'
 
 export function Haushalt() {
   const { household, members, user, offline, signOut } = useAuth()
+  const navigate = useNavigate()
+  // Zurück dorthin, wo man herkam; beim direkten Öffnen ins Rezeptbuch.
+  const back = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/'))
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -46,8 +49,10 @@ export function Haushalt() {
       <main className="page">
         <header className="page-header">
           <h1 className="page-title">{household?.name ?? 'Haushalt'}</h1>
-          <Link to="/einkaufsliste" className="btn-ghost">Fertig</Link>
+          <button className="btn-ghost" onClick={back}>Fertig</button>
         </header>
+
+        <p className="page-lead">Alles ist für alle Mitglieder gleich: Rezeptbuch, Favoriten und Einkaufslisten.</p>
 
         <h2 className="section-label">Mitglieder</h2>
         <ul className="card glass list">
