@@ -3,7 +3,7 @@
 Eine schlichte Rezepte-App als PWA: Rezeptbuch zum Durchblättern, gemeinsame Einkaufsliste
 und Einlesen von Rezepten aus TikTok-Link, Screenshot oder Text.
 
-**Stand:** Stufe 1 (Rezepte von Hand: anlegen, bearbeiten, Fotos, Kategorien, Favoriten, Portionen umrechnen, offline lesbar).
+**Stand:** Stufe 2 (Rezeptbuch zum Blättern mit Suche, Filtern, Favoriten und Zufallsrezept; Rezepte von Hand anlegen, offline lesbar).
 
 ## Technik
 
