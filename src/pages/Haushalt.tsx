@@ -5,19 +5,20 @@ import { supabase } from '../lib/supabase'
 import { errorText, useAuth } from '../lib/auth'
 
 export function Haushalt() {
-  const { household, members, session, signOut } = useAuth()
+  const { household, members, user, offline, signOut } = useAuth()
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function invite() {
     if (!supabase || !household) return
+    if (offline) return setError('Ohne Internet kann keine Einladung erstellt werden.')
     setBusy(true)
     setError(null)
     setStatus(null)
     const { data, error } = await supabase
       .from('household_invite')
-      .insert({ household_id: household.id, created_by: session!.user.id })
+      .insert({ household_id: household.id, created_by: user!.id })
       .select('token')
       .single()
     setBusy(false)
@@ -54,7 +55,7 @@ export function Haushalt() {
             <li key={m.user_id}>
               <span className="avatar" aria-hidden="true">{m.display_name.slice(0, 1).toUpperCase()}</span>
               {m.display_name}
-              {m.user_id === session?.user.id && <span className="hint"> (du)</span>}
+              {m.user_id === user?.id && <span className="hint"> (du)</span>}
             </li>
           ))}
         </ul>
@@ -69,7 +70,7 @@ export function Haushalt() {
 
         <h2 className="section-label">Konto</h2>
         <div className="card glass stack">
-          <p className="hint" style={{ margin: 0 }}>Angemeldet als {session?.user.email}</p>
+          <p className="hint" style={{ margin: 0 }}>Angemeldet als {user?.email}</p>
           <button className="btn-ghost" onClick={signOut}>Abmelden</button>
         </div>
       </main>

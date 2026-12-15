@@ -1,13 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 
 export type Household = { id: string; name: string }
 export type Member = { user_id: string; display_name: string }
+export type AppUser = { id: string; email: string }
 
 type AuthState = {
   loading: boolean
-  session: Session | null
+  /** Angemeldeter Nutzer. Offline auch der zuletzt angemeldete, wenn die Anmeldung nicht erneuert werden kann. */
+  user: AppUser | null
+  /** true, solange die Anmeldung wegen fehlendem Netz nicht bestätigt werden konnte. */
+  offline: boolean
   household: Household | null
   members: Member[]
   reloadHousehold: () => Promise<void>
@@ -37,24 +41,88 @@ function writeCache(userId: string, value: HouseholdCache | null) {
   }
 }
 
+const LAST_USER_KEY = 'rezeptbuch.lastUser'
+
+function readLastUser(): AppUser | null {
+  try {
+    const raw = localStorage.getItem(LAST_USER_KEY)
+    return raw ? (JSON.parse(raw) as AppUser) : null
+  } catch {
+    return null
+  }
+}
+
+function writeLastUser(user: AppUser | null) {
+  try {
+    if (user) localStorage.setItem(LAST_USER_KEY, JSON.stringify(user))
+    else localStorage.removeItem(LAST_USER_KEY)
+  } catch {
+    // ignorieren
+  }
+}
+
+const toUser = (s: Session): AppUser => ({ id: s.user.id, email: s.user.email ?? '' })
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null)
+  // Sofort mit dem zuletzt angemeldeten Nutzer starten. Die Anmeldung wird im
+  // Hintergrund geprüft: ohne Netz kann das bis zu 30 Sekunden dauern.
+  const [user, setUser] = useState<AppUser | null>(() => (supabase ? readLastUser() : null))
+  const [offline, setOffline] = useState(false)
   const [household, setHousehold] = useState<Household | null>(null)
   const [members, setMembers] = useState<Member[]>([])
-  const [sessionLoaded, setSessionLoaded] = useState(false)
+  const [sessionLoaded, setSessionLoaded] = useState(() => !!user)
   const [householdLoaded, setHouseholdLoaded] = useState(false)
+
+  // Nur setzen, wenn sich wirklich etwas ändert, sonst laden alle Daten neu.
+  const applyUser = useCallback((next: AppUser | null) => {
+    setUser((prev) => (prev?.id === next?.id && prev?.email === next?.email ? prev : next))
+  }, [])
+
+  const loadSession = useCallback(async () => {
+    if (!supabase) return
+    const { data, error } = await supabase.auth.getSession()
+    if (data.session) {
+      const u = toUser(data.session)
+      writeLastUser(u)
+      applyUser(u)
+      setOffline(false)
+    } else if (error && (isAuthRetryableFetchError(error) || !navigator.onLine)) {
+      // Die Anmeldung ist abgelaufen und kann ohne Netz nicht erneuert werden.
+      // Die Daten dafür liegen noch auf dem Gerät: mit dem letzten Nutzer weitermachen.
+      const last = readLastUser()
+      applyUser(last)
+      setOffline(!!last)
+    } else {
+      applyUser(null)
+      setOffline(false)
+    }
+    setSessionLoaded(true)
+  }, [applyUser])
 
   useEffect(() => {
     if (!supabase) return
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setSessionLoaded(true)
+    loadSession()
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      // Hier keine weiteren Supabase-Aufrufe (sonst Deadlock in supabase-js).
+      if (s) {
+        const u = toUser(s)
+        writeLastUser(u)
+        applyUser(u)
+        setOffline(false)
+      } else if (event === 'SIGNED_OUT') {
+        writeLastUser(null)
+        applyUser(null)
+        setOffline(false)
+      }
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
-    return () => data.subscription.unsubscribe()
-  }, [])
+    window.addEventListener('online', loadSession)
+    return () => {
+      data.subscription.unsubscribe()
+      window.removeEventListener('online', loadSession)
+    }
+  }, [loadSession, applyUser])
 
-  const userId = session?.user.id
+  const userId = user?.id
 
   const reloadHousehold = useCallback(async () => {
     if (!supabase || !userId) {
@@ -100,13 +168,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (userId) writeCache(userId, null)
+    writeLastUser(null)
+    applyUser(null)
     await supabase?.auth.signOut()
-  }, [userId])
+  }, [userId, applyUser])
 
   const loading = !!supabase && (!sessionLoaded || (!!userId && !householdLoaded))
 
   return (
-    <AuthContext.Provider value={{ loading, session, household, members, reloadHousehold, signOut }}>
+    <AuthContext.Provider value={{ loading, user, offline, household, members, reloadHousehold, signOut }}>
       {children}
     </AuthContext.Provider>
   )

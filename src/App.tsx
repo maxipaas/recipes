@@ -11,11 +11,11 @@ import { Onboarding } from './pages/Onboarding'
 import { Setup } from './pages/Setup'
 
 export function App() {
-  const { loading, session, household } = useAuth()
+  const { loading, user, household } = useAuth()
 
   if (!supabase) return <Setup />
   if (loading) return <div className="splash" aria-busy="true" />
-  if (!session) return <Login />
+  if (!user) return <Login />
   if (!household) return <Onboarding />
 
   return (

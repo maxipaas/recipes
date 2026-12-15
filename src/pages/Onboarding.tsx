@@ -6,7 +6,7 @@ import { errorText, parseInviteToken, useAuth } from '../lib/auth'
 
 /** Nach dem ersten Login: Haushalt anlegen oder per Einladung beitreten. */
 export function Onboarding() {
-  const { reloadHousehold, signOut, session } = useAuth()
+  const { reloadHousehold, signOut, user } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [mode, setMode] = useState<'join' | 'create'>(location.pathname.startsWith('/einladung') ? 'join' : 'create')
@@ -80,7 +80,7 @@ export function Onboarding() {
           </button>
           {error && <p className="error" role="alert">{error}</p>}
         </form>
-        <p className="hint">Angemeldet als {session?.user.email}. <button className="link" onClick={signOut}>Abmelden</button></p>
+        <p className="hint">Angemeldet als {user?.email}. <button className="link" onClick={signOut}>Abmelden</button></p>
       </main>
     </>
   )
