@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
+      includeManifestIcons: false,
       manifest: {
         name: 'Rezeptbuch',
         short_name: 'Rezeptbuch',

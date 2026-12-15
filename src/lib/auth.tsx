@@ -16,6 +16,27 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null)
 
+type HouseholdCache = { household: Household; members: Member[] }
+const cacheKey = (userId: string) => `rezeptbuch.household.${userId}`
+
+function readCache(userId: string): HouseholdCache | null {
+  try {
+    const raw = localStorage.getItem(cacheKey(userId))
+    return raw ? (JSON.parse(raw) as HouseholdCache) : null
+  } catch {
+    return null
+  }
+}
+
+function writeCache(userId: string, value: HouseholdCache | null) {
+  try {
+    if (value) localStorage.setItem(cacheKey(userId), JSON.stringify(value))
+    else localStorage.removeItem(cacheKey(userId))
+  } catch {
+    // Speicher voll oder gesperrt: dann eben ohne Zwischenspeicher.
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [household, setHousehold] = useState<Household | null>(null)
@@ -47,19 +68,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.from('household').select('id, name').maybeSingle(),
       supabase.from('household_member').select('user_id, display_name').order('joined_at'),
     ])
+    if (h.error || m.error) {
+      // Offline oder Serverfehler: beim zuletzt bekannten Stand bleiben,
+      // sonst würde die App „Willkommen“ statt der Reiter zeigen.
+      const cached = readCache(userId)
+      if (cached) {
+        setHousehold(cached.household)
+        setMembers(cached.members)
+      }
+      setHouseholdLoaded(true)
+      return
+    }
     setHousehold(h.data ?? null)
     setMembers(m.data ?? [])
+    writeCache(userId, h.data ? { household: h.data, members: m.data ?? [] } : null)
     setHouseholdLoaded(true)
   }, [userId])
 
   useEffect(() => {
-    setHouseholdLoaded(false)
+    // Mit gespeichertem Stand sofort starten, im Hintergrund auffrischen.
+    const cached = userId ? readCache(userId) : null
+    if (cached) {
+      setHousehold(cached.household)
+      setMembers(cached.members)
+    }
+    setHouseholdLoaded(!!cached)
     reloadHousehold()
-  }, [reloadHousehold])
+    window.addEventListener('online', reloadHousehold)
+    return () => window.removeEventListener('online', reloadHousehold)
+  }, [userId, reloadHousehold])
 
   const signOut = useCallback(async () => {
+    if (userId) writeCache(userId, null)
     await supabase?.auth.signOut()
-  }, [])
+  }, [userId])
 
   const loading = !!supabase && (!sessionLoaded || (!!userId && !householdLoaded))
 
