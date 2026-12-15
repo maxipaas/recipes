@@ -29,6 +29,27 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        runtimeCaching: [
+          {
+            // Rezeptfotos aus Supabase Storage. Die Adresse enthält ein Zugangs-Token,
+            // das sich ändert: deshalb ohne Query merken, damit Fotos auch offline da sind.
+            urlPattern: ({ url }) => url.pathname.startsWith('/storage/v1/object/sign/recipe-images/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'recipe-images',
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+              plugins: [
+                {
+                  cacheKeyWillBeUsed: async ({ request }) => {
+                    const u = new URL(request.url)
+                    return u.origin + u.pathname
+                  },
+                },
+              ],
+            },
+          },
+        ],
       },
     }),
   ],
