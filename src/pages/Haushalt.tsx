@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Orbs } from '../components/Orbs'
+import { CategoryManager } from '../components/CategoryManager'
 import { supabase } from '../lib/supabase'
 import { errorText, useAuth } from '../lib/auth'
 
@@ -72,6 +73,9 @@ export function Haushalt() {
           {status && <p className="hint" role="status" style={{ wordBreak: 'break-all' }}>{status}</p>}
           {error && <p className="error" role="alert">{error}</p>}
         </div>
+
+        <h2 className="section-label">Kategorien</h2>
+        <CategoryManager />
 
         <h2 className="section-label">Konto</h2>
         <div className="card glass stack">

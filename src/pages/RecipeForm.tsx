@@ -6,6 +6,8 @@ import { OVEN_MODES, OVEN_RACKS, useRecipes, type OvenMode, type OvenRack, type 
 import { UNITS, normalizeUnit, parseAmount } from '../lib/units'
 import { extractSourceUrl, normalizeSourceUrl } from '../lib/url'
 import { clearDraft, readDraft } from '../lib/extract'
+import { parseIngredientList } from '../lib/ingredient-list'
+import { Sheet } from '../components/Sheet'
 
 type Row = { key: number; amount: string; unit: string; name: string; note: string }
 
@@ -27,7 +29,8 @@ export function RecipeForm() {
   const { recipes, categories, imageUrl, saveRecipe, deleteRecipe, addCategory, loaded } = useRecipes()
   const existing: Recipe | undefined = useMemo(() => recipes.find((r) => r.id === id), [recipes, id])
 
-  const [title, setTitle] = useState('')
+  // Aus der leeren Suche im Rezeptbuch kommt der Suchbegriff als Name mit.
+  const [title, setTitle] = useState(() => (id ? '' : new URLSearchParams(window.location.search).get('name')?.trim().slice(0, 120) ?? ''))
   const [servings, setServings] = useState('2')
   const [prep, setPrep] = useState('')
   const [cook, setCook] = useState('')
@@ -37,6 +40,7 @@ export function RecipeForm() {
   const [ovenRack, setOvenRack] = useState<OvenRack | ''>('')
   const [ovenMin, setOvenMin] = useState('')
   const [rows, setRows] = useState<Row[]>(() => [emptyRow(), emptyRow(), emptyRow()])
+  const [pasteOpen, setPasteOpen] = useState(false)
   const [steps, setSteps] = useState<string[]>([''])
   const [source, setSource] = useState('')
   const [categoryIds, setCategoryIds] = useState<string[]>([])
@@ -345,7 +349,24 @@ export function RecipeForm() {
                 </div>
               ))}
             </div>
+            <button type="button" className="btn-pill glass paste-list-btn" onClick={() => setPasteOpen(true)}>
+              <PlusIcon width={16} height={16} /> Liste einfügen
+            </button>
           </fieldset>
+          {pasteOpen && (
+            <PasteIngredients
+              onClose={() => setPasteOpen(false)}
+              onAdd={(items) => {
+                // Gefüllte Zeilen behalten, leere am Ende durch die neuen ersetzen.
+                setRows((rs) => [
+                  ...rs.filter((r) => r.name.trim() || r.amount.trim()),
+                  ...items.map((i) => ({ key: nextKey++, amount: numberText(i.amount), unit: i.unit ?? '', name: i.name, note: i.note })),
+                  emptyRow(),
+                ])
+                setPasteOpen(false)
+              }}
+            />
+          )}
 
           <fieldset className="fieldset">
             <legend className="field-label">Schritte</legend>
@@ -392,5 +413,45 @@ function MoreFields({ collapsed, children }: { collapsed: boolean; children: Rea
       </summary>
       <div className="stack">{children}</div>
     </details>
+  )
+}
+
+/** Zutatenliste als Text einfügen: eine Zeile pro Zutat, die App zerlegt sie selbst. */
+function PasteIngredients({ onClose, onAdd }: { onClose: () => void; onAdd: (items: ReturnType<typeof parseIngredientList>) => void }) {
+  const [text, setText] = useState('')
+  const items = useMemo(() => parseIngredientList(text), [text])
+
+  async function paste() {
+    try {
+      const t = await navigator.clipboard.readText()
+      if (t) setText((old) => (old.trim() ? `${old.trim()}\n${t}` : t))
+    } catch {
+      // Kein Zugriff auf die Zwischenablage: dann lange ins Feld tippen → Einsetzen.
+    }
+  }
+
+  return (
+    <Sheet title="Zutaten als Liste" onClose={onClose}>
+      <div className="stack">
+        <p className="hint" style={{ margin: 0 }}>Eine Zutat pro Zeile, z. B. „500 g Gnocchi“ oder „2 Zwiebeln, fein gehackt“.</p>
+        <textarea className="field field--area paste-area" aria-label="Zutatenliste" rows={8} autoFocus
+          placeholder={'500 g Gnocchi\n200 g Feta\n2 Zwiebeln, fein gehackt\nSalz und Pfeffer'}
+          value={text} onChange={(e) => setText(e.target.value)} />
+        <button type="button" className="btn-ghost" onClick={paste}>Aus Zwischenablage einfügen</button>
+        {items.length > 0 && (
+          <ul className="paste-preview" aria-label="Erkannte Zutaten">
+            {items.slice(0, 30).map((i, n) => (
+              <li key={n}>
+                <span className="paste-qty">{[numberText(i.amount), i.unit].filter(Boolean).join(' ')}</span>
+                <span>{i.name}{i.note && <span className="hint">, {i.note}</span>}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <button type="button" className="btn-primary" disabled={items.length === 0} onClick={() => onAdd(items)}>
+          {items.length === 0 ? 'Zutaten übernehmen' : items.length === 1 ? '1 Zutat übernehmen' : `${items.length} Zutaten übernehmen`}
+        </button>
+      </div>
+    </Sheet>
   )
 }

@@ -99,6 +99,11 @@ export function Rezeptbuch() {
           <section className="empty glass">
             <h2>Nichts gefunden</h2>
             <p>{query ? `Kein Rezept passt zu „${query}“.` : 'Für diesen Filter gibt es noch kein Rezept.'}</p>
+            {query.trim() && (
+              <Link to={`/rezept/neu?name=${encodeURIComponent(query.trim())}`} className="btn-primary empty-create">
+                <PlusIcon width={18} height={18} /> „{query.trim()}“ anlegen
+              </Link>
+            )}
             <button className="btn-ghost" onClick={() => { setFilter(null); closeSearch() }}>Alle zeigen</button>
           </section>
         )}

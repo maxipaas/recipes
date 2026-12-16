@@ -158,6 +158,8 @@ type RecipesState = {
   deleteRecipe: (recipe: Recipe) => Promise<void>
   toggleFavorite: (recipe: Recipe) => Promise<void>
   addCategory: (name: string) => Promise<Category>
+  renameCategory: (id: string, name: string) => Promise<void>
+  deleteCategory: (id: string) => Promise<void>
 }
 
 const RecipesContext = createContext<RecipesState | null>(null)
@@ -277,6 +279,31 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
     [cache, ensureOnline, update],
   )
 
+  const renameCategory = useCallback(
+    async (id: string, name: string) => {
+      const sb = ensureOnline()
+      const { error } = await sb.from('category').update({ name: name.trim() }).eq('id', id)
+      if (error) throw new Error(/duplicate|unique/i.test(error.message) ? 'Diese Kategorie gibt es schon.' : errorText(error))
+      update({ ...cache, categories: cache.categories.map((c) => (c.id === id ? { ...c, name: name.trim() } : c)) })
+    },
+    [cache, ensureOnline, update],
+  )
+
+  /** Löscht die Kategorie. Die Rezepte bleiben, sie verlieren nur diese Kategorie. */
+  const deleteCategory = useCallback(
+    async (id: string) => {
+      const sb = ensureOnline()
+      const { error } = await sb.from('category').delete().eq('id', id)
+      if (error) throw new Error(errorText(error))
+      update({
+        ...cache,
+        categories: cache.categories.filter((c) => c.id !== id),
+        recipes: cache.recipes.map((r) => ({ ...r, category_ids: r.category_ids.filter((c) => c !== id) })),
+      })
+    },
+    [cache, ensureOnline, update],
+  )
+
   const imageUrl = useCallback((path: string | null) => (path ? cache.images[path]?.url ?? null : null), [cache.images])
 
   const value = useMemo<RecipesState>(
@@ -290,8 +317,10 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
       deleteRecipe,
       toggleFavorite,
       addCategory,
+      renameCategory,
+      deleteCategory,
     }),
-    [loaded, cache, imageUrl, refresh, saveRecipe, deleteRecipe, toggleFavorite, addCategory],
+    [loaded, cache, imageUrl, refresh, saveRecipe, deleteRecipe, toggleFavorite, addCategory, renameCategory, deleteCategory],
   )
 
   return <RecipesContext.Provider value={value}>{children}</RecipesContext.Provider>

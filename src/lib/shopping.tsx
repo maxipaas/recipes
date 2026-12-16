@@ -82,7 +82,8 @@ type ShoppingState = Data & {
   addRecipe: (recipe: Recipe, servings: number) => Promise<number>
   removeRecipe: (listRecipeId: string) => Promise<void>
   addManual: (listId: string, text: string) => Promise<void>
-  toggle: (itemId: string) => void
+  /** Ohne `checked` wird umgeschaltet, mit `checked` fest gesetzt (für „Rückgängig“). */
+  toggle: (itemId: string, checked?: boolean) => void
   setAmount: (itemId: string, amount: number | null) => Promise<void>
   setAisle: (itemId: string, aisle: string) => Promise<void>
   deleteItem: (itemId: string) => Promise<void>
@@ -216,10 +217,11 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
   }, [run, data.aisles])
 
   // Abhaken geht immer sofort, auch ohne Netz (im Laden!). Der Server bekommt es, sobald er erreichbar ist.
-  const toggle = useCallback((itemId: string) => {
+  const toggle = useCallback((itemId: string, checked?: boolean) => {
     const item = data.items.find((i) => i.id === itemId)
     if (!item) return
-    savePending({ ...pendingRef.current, [itemId]: { checked: !item.checked, at: new Date().toISOString() } })
+    const current = pendingRef.current[itemId]?.checked ?? item.checked
+    savePending({ ...pendingRef.current, [itemId]: { checked: checked ?? !current, at: new Date().toISOString() } })
     void flush().then(() => {
       if (!Object.keys(pendingRef.current).length) void refresh()
     })

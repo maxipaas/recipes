@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { BackIcon, CloseIcon, PlusIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
 import { Sheet } from '../components/Sheet'
+import { SwipeRow } from '../components/SwipeRow'
+import { useToast } from '../components/Toast'
 import { useAuth } from '../lib/auth'
 import { AISLES, groupItems, sumContributions } from '../lib/shopping-logic'
 import { useShopping, type ListRecipe, type ShoppingItem, type ShoppingList } from '../lib/shopping'
@@ -19,6 +21,7 @@ export function Einkaufsliste() {
   const [editItem, setEditItem] = useState<ShoppingItem | null>(null)
   const [listSheet, setListSheet] = useState<ShoppingList | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const toast = useToast()
 
   // Der Reiter öffnet immer die Lebensmittelliste, andere Listen über die Übersicht.
   const list = listId ? shop.lists.find((l) => l.id === listId) ?? null : shop.lebensmittel
@@ -69,9 +72,9 @@ export function Einkaufsliste() {
     const qty = sum == null ? (item.unit === 'Stück' ? '' : item.unit ?? '') : formatQuantity(sum, item.unit ?? 'Stück')
     const sub = subtitle(item)
     return (
-      <li key={item.id} className={item.checked ? 'item item--done' : 'item'}>
+      <SwipeRow key={item.id} className={item.checked ? 'item item--done' : 'item'} deleteLabel="Löschen" onDelete={() => removeItem(item)}>
         <label className="item-main">
-          <input type="checkbox" checked={item.checked} onChange={() => shop.toggle(item.id)} />
+          <input type="checkbox" checked={item.checked} onChange={() => check(item)} />
           <span className="item-text">
             <span className="item-name">{item.name}</span>
             {sub && <span className="item-sub">{sub}</span>}
@@ -80,8 +83,21 @@ export function Einkaufsliste() {
         <button className="item-qty" onClick={() => setEditItem(item)} aria-label={`${item.name} bearbeiten${qty ? `, ${qty}` : ''}`}>
           {qty || <span className="item-more" aria-hidden="true">···</span>}
         </button>
-      </li>
+      </SwipeRow>
     )
+  }
+
+  /** Abhaken mit „Rückgängig“: Abgehaktes rutscht nach unten, ein Fehltipp ist so schnell behoben. */
+  function check(item: ShoppingItem) {
+    const wasChecked = item.checked
+    shop.toggle(item.id)
+    if (!wasChecked) toast.show({ text: `${item.name} abgehakt`, action: { label: 'Rückgängig', run: () => shop.toggle(item.id, false) } })
+  }
+
+  async function removeItem(item: ShoppingItem) {
+    const fromRecipe = item.contributions.some((c) => c.list_recipe_id)
+    if (fromRecipe && !confirm(`„${item.name}“ kommt aus einem Rezept. Trotzdem löschen?`)) return
+    if (await attempt(() => shop.deleteItem(item.id))) toast.show({ text: `${item.name} gelöscht` })
   }
 
   return (
@@ -165,6 +181,7 @@ export function Einkaufsliste() {
           <button className="btn-ghost list-settings" onClick={() => setListSheet(list)}>Liste umbenennen oder löschen</button>
         )}
       </main>
+      {toast.element}
 
       {editItem && (
         <ItemSheet
