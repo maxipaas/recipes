@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { CloseIcon, ImageIcon, LinkIcon, PlusIcon } from '../components/icons'
+import { CloseIcon, ImageIcon, PlusIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
 import { extractRecipe, saveDraft, type RecipeDraft } from '../lib/extract'
 import { OVEN_MODES, formatMinutes, totalMinutes, useRecipes } from '../lib/recipes'
 import { formatQuantity } from '../lib/units'
-import { extractSourceUrl, sourcePlatform } from '../lib/url'
 
 const TEXT_KEY = 'rezeptbuch.einlesen.text'
-const LINK_KEY = 'rezeptbuch.einlesen.link'
 const RESULT_KEY = 'rezeptbuch.einlesen.result'
 const MAX_SHOTS = 6
 
@@ -23,15 +21,10 @@ function readResult(): Result | null {
   }
 }
 
-/** Was nach dem Link noch im eingefügten Text steht (z. B. eine mitkopierte Beschreibung). */
-function textBesidesLink(t: string, url: string | null): string {
-  if (!url) return t.trim()
-  return t.replace(/https?:\/\/\S+|\S*\.(com|de|net|it)\/\S*/gi, '').trim()
-}
 
 /**
  * Einlesen: Die App ruft TikTok, Instagram & Co. nie selbst auf.
- * Ihr gebt den Inhalt (Screenshots oder Text), der Link wird nur als Quelle gespeichert.
+ * Ihr gebt den Inhalt (Screenshots oder Text). Den Link zum Video trägt man danach im Formular ein.
  */
 export function Einlesen() {
   const navigate = useNavigate()
@@ -40,7 +33,6 @@ export function Einlesen() {
   // Von einem Rezept mit nur Link aus geöffnet: Eingelesenes kommt in dieses Rezept.
   const target = recipes.find((r) => r.id === params.get('rezept')) ?? null
   // Eingaben überleben einen Wechsel in eine andere App (iOS lädt die PWA dann manchmal neu).
-  const [link, setLink] = useState(() => sessionStorage.getItem(LINK_KEY) ?? '')
   const [text, setText] = useState(() => sessionStorage.getItem(TEXT_KEY) ?? '')
   const [shots, setShots] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
@@ -53,42 +45,20 @@ export function Einlesen() {
     if (text) sessionStorage.setItem(TEXT_KEY, text)
     else sessionStorage.removeItem(TEXT_KEY)
   }, [text])
-  useEffect(() => {
-    if (target?.source_url && !link) setLink(target.source_url)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target?.id])
-  useEffect(() => {
-    if (link) sessionStorage.setItem(LINK_KEY, link)
-    else sessionStorage.removeItem(LINK_KEY)
-  }, [link])
-
-  const source = link.trim() ? extractSourceUrl(link) : null
-  const linkInvalid = link.trim().length > 0 && !source
 
   const previews = useMemo(() => shots.map((f) => URL.createObjectURL(f)), [shots])
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews])
 
   const canPaste = typeof navigator !== 'undefined' && 'clipboard' in navigator && 'readText' in navigator.clipboard
 
-  /** Link kommt ins Link-Feld, mitkopierter Text ins Textfeld. */
-  async function paste(target: 'link' | 'text') {
+  async function pasteText() {
     setError('')
-    let t = ''
     try {
-      t = await navigator.clipboard.readText()
-    } catch {
-      return setError('Einfügen ging nicht. Tipp lange ins Feld und wähl „Einsetzen“.')
-    }
-    if (!t.trim()) return setError('In der Zwischenablage ist nichts.')
-    const url = extractSourceUrl(t)
-    const rest = textBesidesLink(t, url)
-    if (target === 'link') {
-      if (!url) return setError('In der Zwischenablage ist kein Link. In TikTok oder Instagram: Teilen → Link kopieren.')
-      setLink(url)
-      if (rest.length > 40 && !text.trim()) setText(rest)
-    } else {
+      const t = await navigator.clipboard.readText()
+      if (!t.trim()) return setError('In der Zwischenablage ist nichts.')
       setText(t)
-      if (url && !link.trim()) setLink(url)
+    } catch {
+      setError('Einfügen ging nicht. Tipp lange ins Feld und wähl „Einsetzen“.')
     }
   }
 
@@ -101,7 +71,6 @@ export function Einlesen() {
 
   async function read() {
     setError('')
-    if (linkInvalid) return setError('Der Link sieht nicht richtig aus. Kopier ihn in der App über Teilen → Link kopieren.')
     setBusy(true)
     setResult(null)
     try {
@@ -128,11 +97,10 @@ export function Einlesen() {
 
   function takeOver() {
     if (!result?.draft) return
-    saveDraft({ ...result.draft, source_url: source })
+    saveDraft(result.draft)
     // Eingaben aufräumen: Das Rezept liegt jetzt als Entwurf im Formular.
-    for (const key of [RESULT_KEY, TEXT_KEY, LINK_KEY]) sessionStorage.removeItem(key)
+    for (const key of [RESULT_KEY, TEXT_KEY]) sessionStorage.removeItem(key)
     setText('')
-    setLink('')
     setShots([])
     setResult(null)
     navigate(target ? `/rezept/${target.id}/bearbeiten?entwurf=1` : '/rezept/neu?entwurf=1')
@@ -155,30 +123,8 @@ export function Einlesen() {
           </p>
         )}
 
-        <div className="read-label-row">
-          <label htmlFor="quelle" className="section-label">Link zum Video</label>
-          {canPaste && <button type="button" className="link" onClick={() => paste('link')}>Einfügen</button>}
-        </div>
-        <div className={`link-field glass${linkInvalid ? ' link-field--invalid' : ''}`}>
-          <LinkIcon width={18} height={18} />
-          <input id="quelle" type="url" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
-            placeholder="TikTok, Instagram, Webseite …" value={link} aria-invalid={linkInvalid || undefined}
-            aria-describedby="quelle-hinweis"
-            onChange={(e) => {
-              // Eingefügter Text mit Link drumherum: gleich auf den reinen Link kürzen.
-              const v = e.target.value
-              const u = extractSourceUrl(v)
-              setLink(u && /\s/.test(v.trim()) ? u : v)
-            }} />
-          {link && <button type="button" className="link-clear" aria-label="Link leeren" onClick={() => setLink('')}><CloseIcon /></button>}
-        </div>
-        <p id="quelle-hinweis" className="hint read-note">
-          {source
-            ? `Wird als Quelle gespeichert (${sourcePlatform(source)}). Jetzt noch Screenshots oder Text dazu.`
-            : 'Freiwillig. Wird nur als Quelle gespeichert, die App öffnet den Link nicht.'}
-        </p>
 
-        <div className="read-label-row read-label-row--spaced">
+        <div className="read-label-row">
           <span className="section-label" id="shots-label">Screenshots</span>
         </div>
         <input ref={fileInput} type="file" accept="image/*" multiple className="visually-hidden" tabIndex={-1}
@@ -202,7 +148,7 @@ export function Einlesen() {
 
         <div className="read-label-row">
           <label htmlFor="rezepttext" className="section-label">Text</label>
-          {canPaste && <button type="button" className="link" onClick={() => paste('text')}>Einfügen</button>}
+          {canPaste && <button type="button" className="link" onClick={pasteText}>Einfügen</button>}
         </div>
         <textarea id="rezepttext" className="field field--area glass read-text" rows={4} maxLength={20000}
           placeholder="z. B. ein Rezept von einer Webseite oder aus einer Nachricht"
@@ -212,7 +158,6 @@ export function Einlesen() {
           {busy ? 'Lese Rezept …' : 'Lesen'}
         </button>
         {busy && <p className="hint read-hint" role="status">Das dauert meist 10 bis 30 Sekunden.</p>}
-        {!busy && !hasContent && source && <p className="hint read-hint">Füg noch Screenshots oder Text hinzu, der Link allein reicht nicht.</p>}
         {error && <p className="error read-hint" role="alert">{error}</p>}
 
         {result && (
@@ -221,7 +166,7 @@ export function Einlesen() {
               <>
                 <div className="read-meta">
                   <span className="read-badge">✓ Erkannt</span>
-                  <span>{result.from}{source ? ` · ${sourcePlatform(source)}` : ''}{draft.servings ? ` · ${draft.servings} ${draft.servings === 1 ? 'Portion' : 'Portionen'}` : ''}</span>
+                  <span>{result.from}{draft.servings ? ` · ${draft.servings} ${draft.servings === 1 ? 'Portion' : 'Portionen'}` : ''}</span>
                 </div>
                 <h2 className="read-title">{draft.title || 'Ohne Titel'}</h2>
                 {(totalMinutes(draft) || draft.oven_temp) && (
@@ -244,7 +189,7 @@ export function Einlesen() {
                 )}
                 <p className="hint">
                   {draft.steps.length} {draft.steps.length === 1 ? 'Schritt' : 'Schritte'} erkannt.
-                  {source ? ' Der Link kommt als Quelle mit.' : ''} Foto und Kategorien ergänzt du im nächsten Schritt.
+                  {' '}Foto, Link und Kategorien ergänzt du im nächsten Schritt.
                 </p>
                 <button className="btn-primary" onClick={takeOver}>{target ? `In „${target.title}“ übernehmen` : 'Prüfen und übernehmen'}</button>
                 <button className="btn-ghost" onClick={discard}>Verwerfen</button>

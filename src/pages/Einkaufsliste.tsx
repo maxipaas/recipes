@@ -22,6 +22,8 @@ export function Einkaufsliste() {
   const [listSheet, setListSheet] = useState<ShoppingList | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const toast = useToast()
+  // Erledigtes ist standardmäßig zugeklappt, damit die Liste kurz bleibt.
+  const [doneOpen, setDoneOpen] = useState(false)
 
   // Der Reiter öffnet immer die Lebensmittelliste, andere Listen über die Übersicht.
   const list = listId ? shop.lists.find((l) => l.id === listId) ?? null : shop.lebensmittel
@@ -170,10 +172,14 @@ export function Einkaufsliste() {
         {done.length > 0 && (
           <section aria-labelledby="erledigt">
             <div className="list-section-head">
-              <h2 id="erledigt" className="section-label">Erledigt</h2>
+              <h2 id="erledigt" className="section-label">
+                <button type="button" className="done-toggle" aria-expanded={doneOpen} aria-controls="erledigt-liste" onClick={() => setDoneOpen((o) => !o)}>
+                  Erledigt <span className="done-count">{done.length}</span>
+                </button>
+              </h2>
               <button className="link" disabled={busy} onClick={() => list && attempt(() => shop.clearChecked(list.id))}>Erledigte löschen</button>
             </div>
-            <ul className="items glass">{done.map(row)}</ul>
+            {doneOpen && <ul id="erledigt-liste" className="items glass">{done.map(row)}</ul>}
           </section>
         )}
 

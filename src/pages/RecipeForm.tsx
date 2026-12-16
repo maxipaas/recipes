@@ -8,6 +8,8 @@ import { extractSourceUrl, normalizeSourceUrl } from '../lib/url'
 import { clearDraft, readDraft } from '../lib/extract'
 import { parseIngredientList } from '../lib/ingredient-list'
 import { Sheet } from '../components/Sheet'
+import { ImageCropper } from '../components/ImageCropper'
+import { supabase } from '../lib/supabase'
 
 type Row = { key: number; amount: string; unit: string; name: string; note: string }
 
@@ -46,6 +48,10 @@ export function RecipeForm() {
   const [categoryIds, setCategoryIds] = useState<string[]>([])
   const [photo, setPhoto] = useState<File | null>(null)
   const [removePhoto, setRemovePhoto] = useState(false)
+  // Original merken, damit man den Ausschnitt später noch einmal ändern kann.
+  const [photoOriginal, setPhotoOriginal] = useState<Blob | null>(null)
+  const [cropSource, setCropSource] = useState<Blob | null>(null)
+  const [cropError, setCropError] = useState('')
   const [newCategory, setNewCategory] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -116,6 +122,23 @@ export function RecipeForm() {
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo])
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
   const shownImage = preview ?? (removePhoto ? null : imageUrl(existing?.image_path ?? null))
+
+  /** Ausschnitt ändern: vom Original, sonst vom gespeicherten Foto. */
+  async function recrop() {
+    setCropError('')
+    if (photoOriginal) return setCropSource(photoOriginal)
+    const path = existing?.image_path
+    if (!path || !supabase) return
+    try {
+      // Direkt aus dem Speicher laden: die Kopie für offline lässt sich nicht noch einmal auslesen.
+      const { data: blob, error } = await supabase.storage.from('recipe-images').download(path)
+      if (error || !blob) throw error ?? new Error('leer')
+      setPhotoOriginal(blob)
+      setCropSource(blob)
+    } catch {
+      setCropError('Das Foto konnte nicht geladen werden. Bist du online?')
+    }
+  }
 
   if (id && !existing) {
     return (
@@ -241,14 +264,22 @@ export function RecipeForm() {
                 {shownImage ? 'Foto ändern' : 'Foto hinzufügen'}
               </button>
               {shownImage && (
-                <button type="button" className="btn-pill glass-strong" onClick={() => { setPhoto(null); setRemovePhoto(true) }}>
+                <button type="button" className="btn-pill glass-strong" onClick={recrop}>Zuschneiden</button>
+              )}
+              {shownImage && (
+                <button type="button" className="btn-pill glass-strong" onClick={() => { setPhoto(null); setPhotoOriginal(null); setRemovePhoto(true) }}>
                   Entfernen
                 </button>
               )}
             </div>
             <input ref={fileInput} type="file" accept="image/*" hidden
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhoto(f); setRemovePhoto(false) } e.target.value = '' }} />
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhotoOriginal(f); setCropSource(f) } e.target.value = '' }} />
           </div>
+          {cropError && <p className="error" role="alert">{cropError}</p>}
+          {cropSource && (
+            <ImageCropper file={cropSource} onCancel={() => setCropSource(null)}
+              onDone={(f) => { setPhoto(f); setRemovePhoto(false); setCropSource(null) }} />
+          )}
 
           <label className="field-label" htmlFor="title">Name</label>
           <input id="title" className="field glass" required maxLength={120} placeholder="z. B. Feta-Nudeln aus dem Ofen"
