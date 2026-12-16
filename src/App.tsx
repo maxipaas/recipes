@@ -5,6 +5,7 @@ import { useAuth } from './lib/auth'
 import { supabase } from './lib/supabase'
 import { Rezeptbuch } from './pages/Rezeptbuch'
 import { Einkaufsliste } from './pages/Einkaufsliste'
+import { Listen } from './pages/Listen'
 import { Einlesen } from './pages/Einlesen'
 import { Haushalt } from './pages/Haushalt'
 import { Login } from './pages/Login'
@@ -36,6 +37,8 @@ export function App() {
       <Routes>
         <Route path="/" element={<Rezeptbuch />} />
         <Route path="/einkaufsliste" element={<Einkaufsliste />} />
+        <Route path="/einkaufsliste/listen" element={<Listen />} />
+        <Route path="/einkaufsliste/:id" element={<Einkaufsliste />} />
         <Route path="/einlesen" element={<Einlesen />} />
         <Route path="/haushalt" element={<Haushalt />} />
         <Route path="/rezept/neu" element={<RecipeForm />} />

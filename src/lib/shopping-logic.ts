@@ -81,6 +81,7 @@ const AISLE_ORDER = Object.fromEntries(AISLES.map(([id], i) => [id, i])) as Reco
 /** Reihenfolge zählt: Spezielles zuerst ("kokosmilch" vor "milch", "paprikapulver" vor "paprika"). */
 const KEYWORDS: [string, Aisle][] = [
   ['tiefkühl', 'tiefkuehl'], ['tk-', 'tiefkuehl'], ['tk ', 'tiefkuehl'], ['eiswürfel', 'tiefkuehl'], ['speiseeis', 'tiefkuehl'], ['erbsen tk', 'tiefkuehl'],
+  ['zahnpasta', 'drogerie'], ['zahnbürste', 'drogerie'],
   ['kokosmilch', 'trockenwaren'], ['erdnussbutter', 'trockenwaren'], ['tomatenmark', 'trockenwaren'], ['passierte', 'trockenwaren'],
   ['gehackte tomaten', 'trockenwaren'], ['dosentomaten', 'trockenwaren'], ['getrocknete tomaten', 'trockenwaren'], ['kichererbsen', 'trockenwaren'],
   ['kidneybohnen', 'trockenwaren'], ['weiße bohnen', 'trockenwaren'], ['linsen', 'trockenwaren'], ['mais', 'trockenwaren'], ['brühe', 'trockenwaren'], ['fond', 'trockenwaren'],

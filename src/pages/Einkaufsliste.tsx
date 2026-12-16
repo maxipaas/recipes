@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
-import { CloseIcon, PlusIcon } from '../components/icons'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { BackIcon, CloseIcon, PlusIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
 import { Sheet } from '../components/Sheet'
 import { useAuth } from '../lib/auth'
@@ -8,23 +8,21 @@ import { AISLES, groupItems, sumContributions } from '../lib/shopping-logic'
 import { useShopping, type ListRecipe, type ShoppingItem, type ShoppingList } from '../lib/shopping'
 import { formatQuantity, parseAmount } from '../lib/units'
 
-const LIST_KEY = 'rezeptbuch.shoppingList'
-
 export function Einkaufsliste() {
   const { members, user } = useAuth()
   const shop = useShopping()
-  const [listId, setListId] = useState<string | null>(() => sessionStorage.getItem(LIST_KEY))
+  const { id: listId } = useParams()
+  const navigate = useNavigate()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [editItem, setEditItem] = useState<ShoppingItem | null>(null)
-  const [listSheet, setListSheet] = useState<'new' | ShoppingList | null>(null)
+  const [listSheet, setListSheet] = useState<ShoppingList | null>(null)
   const input = useRef<HTMLInputElement>(null)
 
-  const list = shop.lists.find((l) => l.id === listId) ?? shop.lebensmittel
-  useEffect(() => {
-    if (list) sessionStorage.setItem(LIST_KEY, list.id)
-  }, [list])
+  // Der Reiter öffnet immer die Lebensmittelliste, andere Listen über die Übersicht.
+  const list = listId ? shop.lists.find((l) => l.id === listId) ?? null : shop.lebensmittel
+  const title = !list ? 'Einkaufsliste' : list.kind === 'lebensmittel' ? 'Einkaufsliste' : list.name
 
   const items = useMemo(() => shop.items.filter((i) => i.list_id === list?.id), [shop.items, list?.id])
   const recipesOnList = shop.listRecipes.filter((r) => r.list_id === list?.id)
@@ -91,29 +89,30 @@ export function Einkaufsliste() {
       <Orbs variant="einkaufsliste" />
       <main className="page page--list">
         <header className="page-header">
-          <h1 className="page-title">Einkaufsliste</h1>
-          <Link to="/haushalt" className="btn-pill glass">
+          <div className="title-row">
+            <Link to="/einkaufsliste/listen" className="icon-btn glass" aria-label="Alle Listen"><BackIcon /></Link>
+            <h1 className="page-title">{title}</h1>
+          </div>
+          {list?.kind !== 'custom' && <Link to="/haushalt" className="btn-pill glass">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="4" /><path d="M2 21v-1a6 6 0 0 1 12 0v1" /><path d="M19 8v6M16 11h6" /></svg>
             Teilen
-          </Link>
+          </Link>}
         </header>
-        <div className="members-row">
+        {list?.kind !== 'custom' && <div className="members-row">
           <div className="avatars">
             {members.map((m) => (
               <span key={m.user_id} className="avatar" title={m.display_name}>{m.display_name.slice(0, 1).toUpperCase()}</span>
             ))}
           </div>
           <span>{members.length > 1 ? 'Gemeinsame Liste · live synchronisiert' : 'Lade jemanden über „Teilen“ ein'}</span>
-        </div>
+        </div>}
 
-        <div className="chips chips--scroll list-tabs" role="tablist" aria-label="Listen">
-          {shop.lists.map((l) => (
-            <button key={l.id} role="tab" aria-selected={l.id === list?.id} className={`chip ${l.id === list?.id ? 'chip--dark' : 'glass'}`} onClick={() => setListId(l.id)}>
-              {l.name}
-            </button>
-          ))}
-          <button className="chip glass" onClick={() => setListSheet('new')}><PlusIcon width={14} height={14} /> Liste</button>
-        </div>
+        {shop.loaded && listId && !list && (
+          <section className="empty glass">
+            <h2>Diese Liste gibt es nicht mehr</h2>
+            <Link to="/einkaufsliste/listen" className="btn-ghost">Zu allen Listen</Link>
+          </section>
+        )}
 
         {list && (
           <form className="add-item" onSubmit={add}>
@@ -175,10 +174,10 @@ export function Einkaufsliste() {
       )}
       {listSheet && (
         <ListSheet
-          list={listSheet === 'new' ? null : listSheet}
+          list={listSheet}
           onClose={() => setListSheet(null)}
-          onCreated={(id) => setListId(id)}
-          onDeleted={() => setListId(shop.lebensmittel?.id ?? null)}
+          onCreated={() => {}}
+          onDeleted={() => navigate('/einkaufsliste/listen', { replace: true })}
         />
       )}
     </>
@@ -262,7 +261,7 @@ function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void 
   )
 }
 
-function ListSheet({ list, onClose, onCreated, onDeleted }: {
+export function ListSheet({ list, onClose, onCreated, onDeleted }: {
   list: ShoppingList | null
   onClose: () => void
   onCreated: (id: string) => void

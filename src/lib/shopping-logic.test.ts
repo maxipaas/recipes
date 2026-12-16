@@ -62,6 +62,7 @@ describe('aisleFor', () => {
     expect(aisleFor('Paprikapulver')).toBe('gewuerze')
     expect(aisleFor('Passierte Tomaten')).toBe('trockenwaren')
     expect(aisleFor('TK-Erbsen')).toBe('tiefkuehl')
+    expect(aisleFor('Zahnpasta')).toBe('drogerie')
   })
   it('„Ei“ nur als ganzes Wort', () => {
     expect(aisleFor('Eisbergsalat')).toBe('obst_gemuese')
