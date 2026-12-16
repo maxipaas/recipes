@@ -6,6 +6,7 @@ import { OVEN_MODES, OVEN_RACKS, formatMinutes, totalMinutes, useRecipes } from 
 import { useShopping } from '../lib/shopping'
 import { formatQuantity, scaleAmount } from '../lib/units'
 import { sourcePlatform } from '../lib/url'
+import { assignGradients, placeholderGradient } from '../lib/placeholder'
 
 export function RecipeDetail() {
   const { id } = useParams()
@@ -67,7 +68,7 @@ export function RecipeDetail() {
       <Orbs variant="rezeptbuch" />
       <div className="detail">
         <div className="detail-hero">
-          {img ? <img src={img} alt="" /> : <span className="hero-placeholder" aria-hidden="true">{recipe.title.slice(0, 1)}</span>}
+          {img ? <img src={img} alt="" /> : <span className="hero-placeholder" aria-hidden="true" style={{ background: placeholderGradient(recipe.id, assignGradients(recipes.map((x) => x.id))) }}>{recipe.title.slice(0, 1)}</span>}
           <button className="icon-btn glass-strong detail-back" aria-label="Zurück" onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/'))}>
             <BackIcon />
           </button>

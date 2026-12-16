@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { assignGradients, placeholderGradient } from '../lib/placeholder'
 import { HouseholdButton } from '../components/HouseholdButton'
 import { ArrowRightIcon, CloseIcon, DiceIcon, HeartIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
@@ -123,6 +124,10 @@ function Book({ recipes, categories, imageUrl, resetKey }: BookProps) {
 
   const cards = () => Array.from(track.current?.querySelectorAll<HTMLElement>('.book-card') ?? [])
 
+  const navigate = useNavigate()
+  // Farben über das ganze Rezeptbuch verteilt, damit sie sich beim Filtern nicht ändern.
+  const allRecipes = useRecipes().recipes
+  const gradients = useMemo(() => assignGradients(allRecipes.map((x) => x.id)), [allRecipes])
   const scrollToIndex = useCallback((i: number, smooth: boolean) => {
     const el = track.current
     const card = cards()[i]
@@ -204,9 +209,15 @@ function Book({ recipes, categories, imageUrl, resetKey }: BookProps) {
           const total = totalMinutes(r)
           const cats = r.category_ids.map((id) => categories.find((c) => c.id === id)?.name).filter(Boolean).slice(0, 2)
           return (
-            <article key={r.id} className="book-card" aria-label={`${r.title}, Seite ${i + 1} von ${recipes.length}`}>
+            <article key={r.id} className="book-card" aria-label={`${r.title}, Seite ${i + 1} von ${recipes.length}`}
+              // Tipp irgendwo auf die Karte: mittlere Karte öffnen, Nachbarkarte heranholen.
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest('a, button')) return
+                if (i === index) navigate(`/rezept/${r.id}`)
+                else scrollToIndex(i, true)
+              }}>
               {img ? <img src={img} alt="" className="book-photo" loading={Math.abs(i - index) < 3 ? 'eager' : 'lazy'} />
-                : <span className="book-photo book-photo--empty" aria-hidden="true">{r.title.slice(0, 1)}</span>}
+                : <span className="book-photo book-photo--empty" aria-hidden="true" style={{ background: placeholderGradient(r.id, gradients) }}>{r.title.slice(0, 1)}</span>}
               {cats.length > 0 && <span className="book-badge glass-strong book-badge--left">{cats.join(' · ')}</span>}
               <span className="book-badge glass-strong book-badge--right">{i + 1} / {recipes.length}</span>
               <div className="book-panel glass-strong">
@@ -217,7 +228,9 @@ function Book({ recipes, categories, imageUrl, resetKey }: BookProps) {
                 <div className="book-meta">
                   {total && <span>{formatMinutes(total)}</span>}
                   {r.oven_temp ? <span>{r.oven_temp} °C</span> : null}
-                  <span>{r.servings} {r.servings === 1 ? 'Portion' : 'Portionen'}</span>
+                  {r.ingredients.length === 0 && r.steps.length === 0
+                    ? <span className="book-meta-note">{r.source_url ? 'Nur Link' : 'Noch ohne Zutaten'}</span>
+                    : <span>{r.servings} {r.servings === 1 ? 'Portion' : 'Portionen'}</span>}
                 </div>
                 <Link to={`/rezept/${r.id}`} className="book-open" tabIndex={i === index ? 0 : -1}>
                   Rezept öffnen <ArrowRightIcon />
