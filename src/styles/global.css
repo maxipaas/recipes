@@ -491,3 +491,8 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 12px; 
 .cropper-foot { flex: none; padding: 12px 24px 20px; text-align: center; font-size: 13px; color: rgba(255, 255, 255, 0.7); }
 .cropper-foot p { margin: 0 0 10px; }
 .cropper-foot input[type=range] { width: 100%; accent-color: var(--accent); }
+
+/* Übergang Rezeptbuch ↔ Rezept: das Bild wächst bzw. schrumpft */
+::view-transition-group(recipe-hero) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(recipe-hero), ::view-transition-new(recipe-hero) { width: 100%; height: 100%; object-fit: cover; overflow: clip; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }

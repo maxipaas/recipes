@@ -8,6 +8,7 @@ import { formatQuantity, scaleAmount } from '../lib/units'
 import { sourcePlatform } from '../lib/url'
 import { assignGradients, placeholderGradient } from '../lib/placeholder'
 import { useKeepScreenOn } from '../lib/wakeLock'
+import { HERO, backWithTransition } from '../lib/transition'
 
 export function RecipeDetail() {
   const { id } = useParams()
@@ -72,8 +73,9 @@ export function RecipeDetail() {
       <Orbs variant="rezeptbuch" />
       <div className="detail">
         <div className="detail-hero">
-          {img ? <img src={img} alt="" /> : <span className="hero-placeholder" aria-hidden="true" style={{ background: placeholderGradient(recipe.id, assignGradients(recipes.map((x) => x.id))) }}>{recipe.title.slice(0, 1)}</span>}
-          <button className="icon-btn glass-strong detail-back" aria-label="Zurück" onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/'))}>
+          {img ? <img src={img} alt="" style={{ viewTransitionName: HERO }} />
+            : <span className="hero-placeholder" aria-hidden="true" style={{ background: placeholderGradient(recipe.id, assignGradients(recipes.map((x) => x.id))), viewTransitionName: HERO }}>{recipe.title.slice(0, 1)}</span>}
+          <button className="icon-btn glass-strong detail-back" aria-label="Zurück" onClick={() => backWithTransition(() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/')))}>
             <BackIcon />
           </button>
           <div className="detail-actions">

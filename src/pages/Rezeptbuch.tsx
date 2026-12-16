@@ -5,6 +5,7 @@ import { HouseholdButton } from '../components/HouseholdButton'
 import { CloseIcon, DiceIcon, HeartIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
 import { useRecipes, type Recipe } from '../lib/recipes'
+import { HERO, openWithTransition } from '../lib/transition'
 
 const FAVORITES = 'favoriten'
 const POSITION_KEY = 'rezeptbuch.position'
@@ -225,11 +226,13 @@ function Book({ recipes, imageUrl, resetKey, onToggleView }: BookProps) {
               // Tipp irgendwo auf die Karte: mittlere Karte öffnen, Nachbarkarte heranholen.
               onClick={(e) => {
                 if ((e.target as HTMLElement).closest('a, button')) return
-                if (i === index) navigate(`/rezept/${r.id}`)
+                if (i === index) openWithTransition(e.currentTarget.querySelector('[data-hero]'), () => navigate(`/rezept/${r.id}`))
                 else scrollToIndex(i, true)
               }}>
-              {img ? <img src={img} alt="" className="book-photo" loading={Math.abs(i - index) < 3 ? 'eager' : 'lazy'} />
-                : <span className="book-photo book-photo--empty" aria-hidden="true" style={{ background: placeholderGradient(r.id, gradients) }}>{r.title.slice(0, 1)}</span>}
+              {img ? <img src={img} alt="" className="book-photo" data-hero loading={Math.abs(i - index) < 3 ? 'eager' : 'lazy'}
+                  style={{ viewTransitionName: i === index ? HERO : undefined }} />
+                : <span className="book-photo book-photo--empty" data-hero aria-hidden="true"
+                  style={{ background: placeholderGradient(r.id, gradients), viewTransitionName: i === index ? HERO : undefined }}>{r.title.slice(0, 1)}</span>}
               {/* Nur der Titel über dem Bild. Antippen der Karte öffnet das Rezept. */}
               <div className="book-caption">
                 <h2 className="book-title">
@@ -287,9 +290,9 @@ function Gallery({ recipes, imageUrl, onToggleView }: GalleryProps) {
     if (el && grid.current) grid.current.scrollTop = Math.max(0, el.offsetTop - grid.current.clientHeight / 3)
   }, [current])
 
-  function open(r: Recipe) {
+  function open(r: Recipe, tile: HTMLElement) {
     sessionStorage.setItem(POSITION_KEY, r.id)
-    navigate(`/rezept/${r.id}`)
+    openWithTransition(tile.querySelector('[data-hero]'), () => navigate(`/rezept/${r.id}`))
   }
 
   function random() {
@@ -306,9 +309,11 @@ function Gallery({ recipes, imageUrl, onToggleView }: GalleryProps) {
         {recipes.map((r, i) => {
           const img = imageUrl(r.image_path)
           return (
-            <button key={r.id} role="listitem" className={`gallery-tile ${i === current ? 'gallery-tile--current' : ''}`} onClick={() => open(r)}>
-              {img ? <img src={img} alt="" className="book-photo" loading={i < 12 ? 'eager' : 'lazy'} />
-                : <span className="book-photo book-photo--empty gallery-initial" aria-hidden="true" style={{ background: placeholderGradient(r.id, gradients) }}>{r.title.slice(0, 1)}</span>}
+            <button key={r.id} role="listitem" className={`gallery-tile ${i === current ? 'gallery-tile--current' : ''}`} onClick={(e) => open(r, e.currentTarget)}>
+              {img ? <img src={img} alt="" className="book-photo" data-hero loading={i < 12 ? 'eager' : 'lazy'}
+                  style={{ viewTransitionName: i === current ? HERO : undefined }} />
+                : <span className="book-photo book-photo--empty gallery-initial" data-hero aria-hidden="true"
+                  style={{ background: placeholderGradient(r.id, gradients), viewTransitionName: i === current ? HERO : undefined }}>{r.title.slice(0, 1)}</span>}
               <span className="gallery-caption">
                 <span className="gallery-title">
                   {r.is_favorite && <HeartIcon filled className="gallery-heart" aria-hidden="true" />}
