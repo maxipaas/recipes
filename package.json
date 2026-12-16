@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "icons": "pwa-assets-generator",
-    "test": "vitest run"
+    "test": "vitest run",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
@@ -23,6 +24,7 @@
     "@types/react-dom": "^19.3.0",
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "puppeteer-core": "^26.2.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",

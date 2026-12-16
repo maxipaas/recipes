@@ -148,7 +148,8 @@ code { font-size: 0.92em; background: var(--ink-06); padding: 1px 5px; border-ra
 .is-fav { color: var(--accent); }
 .detail-sheet {
   position: relative; margin-top: -30px; min-height: 60vh;
-  border-radius: 30px 30px 0 0; background: rgba(255, 255, 255, 0.72); border-top: 1px solid rgba(255, 255, 255, 0.95);
+  /* Fast deckend: Sonst zeigt das Glas eine harte Kante, wo das Bild darunter endet. */
+  border-radius: 30px 30px 0 0; background: rgba(251, 248, 246, 0.97); border-top: 1px solid rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(30px) saturate(170%); -webkit-backdrop-filter: blur(30px) saturate(170%);
   padding: 24px 24px calc(40px + var(--safe-bottom));
 }
