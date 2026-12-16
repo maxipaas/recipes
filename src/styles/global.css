@@ -381,3 +381,19 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 12px; 
 .read-note { margin: 8px 4px 0; font-size: 13px; }
 .read-label-row--spaced { margin-top: 18px; }
 .page--read .shot-picker { margin-top: 8px; }
+
+/* Schnell anlegen: weitere Felder aufklappbar */
+.more-fields { margin-top: 4px; }
+.more-summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 18px; border-radius: 26px; font-weight: 700; font-size: 15px; }
+.more-summary::-webkit-details-marker { display: none; }
+.more-summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-left: 4px; margin-top: -4px; }
+.more-fields[open] .more-summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.more-summary .hint { margin-left: auto; font-weight: 500; }
+.more-fields > .stack { margin-top: 14px; }
+
+/* Rezept nur mit Link */
+.link-only { margin-top: 18px; padding: 16px; border-radius: 24px; display: flex; flex-direction: column; gap: 12px; }
+.link-only .hint { margin: 0; }
+.link-only-open { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 0; text-decoration: none; }
+.link-only-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.link-only-actions .btn-ghost { display: flex; align-items: center; justify-content: center; text-decoration: none; margin: 0; }

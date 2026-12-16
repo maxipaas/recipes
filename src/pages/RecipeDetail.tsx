@@ -5,7 +5,7 @@ import { Orbs } from '../components/Orbs'
 import { OVEN_MODES, OVEN_RACKS, formatMinutes, totalMinutes, useRecipes } from '../lib/recipes'
 import { useShopping } from '../lib/shopping'
 import { formatQuantity, scaleAmount } from '../lib/units'
-import { sourceLabel } from '../lib/url'
+import { sourcePlatform } from '../lib/url'
 
 export function RecipeDetail() {
   const { id } = useParams()
@@ -59,6 +59,8 @@ export function RecipeDetail() {
       setError((e as Error).message)
     }
   }
+
+  const linkOnly = recipe.ingredients.length === 0 && recipe.steps.length === 0
 
   return (
     <>
@@ -117,6 +119,22 @@ export function RecipeDetail() {
             </section>
           )}
 
+          {linkOnly && (
+            <section className="link-only glass" aria-label="Nur Link gespeichert">
+              {recipe.source_url && (
+                <a className="btn-primary link-only-open" href={recipe.source_url} target="_blank" rel="noopener noreferrer">
+                  <LinkIcon width={20} height={20} /> Bei {sourcePlatform(recipe.source_url)} ansehen
+                </a>
+              )}
+              <p className="hint">Hier ist noch kein Rezepttext gespeichert. Ergänz Zutaten und Schritte von Hand, oder lies sie mit Screenshots ein.</p>
+              <div className="link-only-actions">
+                <Link to={`/rezept/${recipe.id}/bearbeiten`} className="btn-ghost">Ergänzen</Link>
+                <Link to={`/einlesen?rezept=${recipe.id}`} className="btn-ghost">Einlesen</Link>
+              </div>
+            </section>
+          )}
+
+          {!linkOnly && <>
           <div className="section-head">
             <h2>Zutaten</h2>
             <div className="stepper glass" role="group" aria-label="Portionen">
@@ -179,10 +197,12 @@ export function RecipeDetail() {
             </>
           )}
 
-          {recipe.source_url && (
+          </>}
+
+          {recipe.source_url && !linkOnly && (
             <a className="source glass" href={recipe.source_url} target="_blank" rel="noopener noreferrer">
               <LinkIcon />
-              <span>Quelle: {sourceLabel(recipe.source_url)}</span>
+              <span>Quelle: {sourcePlatform(recipe.source_url)}</span>
             </a>
           )}
         </main>

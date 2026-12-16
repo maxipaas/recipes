@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { BackIcon, CloseIcon, ImageIcon, PlusIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
 import { OVEN_MODES, OVEN_RACKS, useRecipes, type OvenMode, type OvenRack, type Recipe } from '../lib/recipes'
 import { UNITS, normalizeUnit, parseAmount } from '../lib/units'
-import { normalizeSourceUrl } from '../lib/url'
+import { extractSourceUrl, normalizeSourceUrl } from '../lib/url'
 import { clearDraft, readDraft } from '../lib/extract'
 
 type Row = { key: number; amount: string; unit: string; name: string; note: string }
@@ -48,23 +48,23 @@ export function RecipeForm() {
   const fileInput = useRef<HTMLInputElement>(null)
   const filled = useRef(false)
   const [params] = useSearchParams()
-  // Eingelesenes Rezept: nur bei einem neuen Rezept mit ?entwurf=1.
-  const [draft] = useState(() => (!id && params.get('entwurf') ? readDraft() : null))
+  // Eingelesenes Rezept (?entwurf=1): neu, oder in ein bestehendes Rezept (z. B. eins mit nur Link) übernommen.
+  const [draft] = useState(() => (params.get('entwurf') ? readDraft() : null))
+  // Neues Rezept von Hand: erst nur Name, Link und Kategorien, der Rest ist aufklappbar.
+  const quickMode = !id && !draft
 
-  useEffect(() => {
-    if (!draft || filled.current) return
-    filled.current = true
-    setTitle(draft.title)
-    if (draft.servings) setServings(String(draft.servings))
-    setPrep(numberText(draft.prep_min))
-    setCook(numberText(draft.cook_min))
-    setRest(numberText(draft.rest_min))
-    setOvenTemp(numberText(draft.oven_temp))
-    setOvenMode(draft.oven_mode ?? '')
-    setOvenRack(draft.oven_rack ?? '')
-    setOvenMin(numberText(draft.oven_min))
+  /** Übernimmt Mengen, Zeiten, Zutaten und Schritte aus dem Entwurf. */
+  function applyDraft(d: NonNullable<typeof draft>) {
+    if (d.servings) setServings(String(d.servings))
+    setPrep(numberText(d.prep_min))
+    setCook(numberText(d.cook_min))
+    setRest(numberText(d.rest_min))
+    setOvenTemp(numberText(d.oven_temp))
+    setOvenMode(d.oven_mode ?? '')
+    setOvenRack(d.oven_rack ?? '')
+    setOvenMin(numberText(d.oven_min))
     setRows([
-      ...draft.ingredients.map((i) => ({
+      ...d.ingredients.map((i) => ({
         key: nextKey++,
         amount: numberText(i.amount),
         unit: normalizeUnit(i.unit) ?? '',
@@ -73,11 +73,19 @@ export function RecipeForm() {
       })),
       emptyRow(),
     ])
-    setSteps(draft.steps.length ? [...draft.steps, ''] : [''])
-    setSource(draft.source_url ?? '')
-  }, [draft])
+    setSteps(d.steps.length ? [...d.steps, ''] : [''])
+  }
 
-  // Beim Bearbeiten einmal mit dem gespeicherten Rezept füllen.
+  // Neues eingelesenes Rezept.
+  useEffect(() => {
+    if (id || !draft || filled.current) return
+    filled.current = true
+    setTitle(draft.title)
+    applyDraft(draft)
+    setSource(draft.source_url ?? '')
+  }, [draft, id])
+
+  // Beim Bearbeiten einmal mit dem gespeicherten Rezept füllen, bei ?entwurf=1 Eingelesenes darüberlegen.
   useEffect(() => {
     if (!existing || filled.current) return
     filled.current = true
@@ -95,9 +103,11 @@ export function RecipeForm() {
       emptyRow(),
     ])
     setSteps(existing.steps.length ? [...existing.steps, ''] : [''])
-    setSource(existing.source_url ?? '')
+    setSource(existing.source_url ?? draft?.source_url ?? '')
     setCategoryIds(existing.category_ids)
-  }, [existing])
+    // Name, Foto, Kategorien und Link bleiben, Inhalt kommt aus dem Eingelesenen.
+    if (draft) applyDraft(draft)
+  }, [existing, draft])
 
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo])
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
@@ -181,7 +191,8 @@ export function RecipeForm() {
       )
       if (draft) clearDraft()
       // Beim Bearbeiten zurück zur Rezeptseite, damit sie nicht doppelt im Verlauf liegt.
-      if (existing && (window.history.state?.idx ?? 0) > 0) navigate(-1)
+      // Nach dem Einlesen (kam von der Einlesen-Seite) direkt zum Rezept, nicht zurück.
+      if (existing && !draft && (window.history.state?.idx ?? 0) > 0) navigate(-1)
       else navigate(`/rezept/${savedId}`, { replace: true })
     } catch (err) {
       setError((err as Error).message)
@@ -209,7 +220,7 @@ export function RecipeForm() {
           <button type="button" className="icon-btn glass-strong" aria-label="Zurück" onClick={() => navigate(-1)}>
             <BackIcon />
           </button>
-          <h1 className="page-title page-title--small">{existing ? 'Rezept bearbeiten' : draft ? 'Eingelesenes Rezept' : 'Neues Rezept'}</h1>
+          <h1 className="page-title page-title--small">{draft ? 'Eingelesenes Rezept' : existing ? 'Rezept bearbeiten' : 'Neues Rezept'}</h1>
           <span style={{ width: 44 }} />
         </header>
         {draft && (
@@ -235,11 +246,21 @@ export function RecipeForm() {
               onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhoto(f); setRemovePhoto(false) } e.target.value = '' }} />
           </div>
 
-          <label className="field-label" htmlFor="title">Titel</label>
-          <input id="title" className="field glass" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <label className="field-label" htmlFor="title">Name</label>
+          <input id="title" className="field glass" required maxLength={120} placeholder="z. B. Feta-Nudeln aus dem Ofen"
+            value={title} onChange={(e) => setTitle(e.target.value)} />
 
-          <label className="field-label" htmlFor="servings">Portionen</label>
-          <input id="servings" className="field glass field--short" inputMode="numeric" value={servings} onChange={(e) => setServings(e.target.value)} />
+          <label className="field-label" htmlFor="source">Link</label>
+          <input id="source" className="field glass" type="url" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+            placeholder="TikTok, Instagram, Webseite …" value={source}
+            onChange={(e) => {
+              // Eingefügter Text mit Link drumherum oder Tracking-Anhang: auf den reinen Link kürzen.
+              const v = e.target.value
+              const u = extractSourceUrl(v)
+              setSource(u && (/\s/.test(v.trim()) || /[?&](igsh|is_from_webapp|_r|_t)=/.test(v)) ? u : v)
+            }} />
+          {quickMode && <p className="hint">Name und Link reichen zum Speichern. Foto, Zutaten und Schritte kannst du jederzeit ergänzen.</p>}
+
 
           <fieldset className="fieldset">
             <legend className="field-label">Kategorien</legend>
@@ -262,6 +283,10 @@ export function RecipeForm() {
               <button type="button" className="icon-btn icon-btn--accent" aria-label="Kategorie anlegen" onClick={createCategory}><PlusIcon /></button>
             </div>
           </fieldset>
+
+          <MoreFields collapsed={quickMode}>
+          <label className="field-label" htmlFor="servings">Portionen</label>
+          <input id="servings" className="field glass field--short" inputMode="numeric" value={servings} onChange={(e) => setServings(e.target.value)} />
 
           <fieldset className="fieldset">
             <legend className="field-label">Zeiten (Minuten)</legend>
@@ -336,9 +361,7 @@ export function RecipeForm() {
             </ol>
           </fieldset>
 
-          <label className="field-label" htmlFor="source">Quelle (Link)</label>
-          <input id="source" className="field glass" type="url" inputMode="url" autoCapitalize="off" autoCorrect="off"
-            placeholder="https://www.tiktok.com/…" value={source} onChange={(e) => setSource(e.target.value)} />
+          </MoreFields>
 
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn-primary" disabled={busy || !title.trim()}>{busy ? 'Speichere …' : 'Speichern'}</button>
@@ -355,5 +378,19 @@ function NumberField({ id, label, value, onChange }: { id: string; label: string
       <span>{label}</span>
       <input id={id} className="field glass" aria-label={label} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
     </label>
+  )
+}
+
+/** Beim schnellen Anlegen eingeklappt, beim Bearbeiten und bei eingelesenen Rezepten offen. */
+function MoreFields({ collapsed, children }: { collapsed: boolean; children: ReactNode }) {
+  if (!collapsed) return <>{children}</>
+  return (
+    <details className="more-fields">
+      <summary className="more-summary glass">
+        <span>Zutaten, Schritte und mehr</span>
+        <span className="hint">freiwillig</span>
+      </summary>
+      <div className="stack">{children}</div>
+    </details>
   )
 }

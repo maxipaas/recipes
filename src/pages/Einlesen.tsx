@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { CloseIcon, ImageIcon, LinkIcon, PlusIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
 import { extractRecipe, saveDraft, type RecipeDraft } from '../lib/extract'
-import { OVEN_MODES, formatMinutes, totalMinutes } from '../lib/recipes'
+import { OVEN_MODES, formatMinutes, totalMinutes, useRecipes } from '../lib/recipes'
 import { formatQuantity } from '../lib/units'
 import { extractSourceUrl, sourcePlatform } from '../lib/url'
 
@@ -35,6 +35,10 @@ function textBesidesLink(t: string, url: string | null): string {
  */
 export function Einlesen() {
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const { recipes } = useRecipes()
+  // Von einem Rezept mit nur Link aus geöffnet: Eingelesenes kommt in dieses Rezept.
+  const target = recipes.find((r) => r.id === params.get('rezept')) ?? null
   // Eingaben überleben einen Wechsel in eine andere App (iOS lädt die PWA dann manchmal neu).
   const [link, setLink] = useState(() => sessionStorage.getItem(LINK_KEY) ?? '')
   const [text, setText] = useState(() => sessionStorage.getItem(TEXT_KEY) ?? '')
@@ -49,6 +53,10 @@ export function Einlesen() {
     if (text) sessionStorage.setItem(TEXT_KEY, text)
     else sessionStorage.removeItem(TEXT_KEY)
   }, [text])
+  useEffect(() => {
+    if (target?.source_url && !link) setLink(target.source_url)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target?.id])
   useEffect(() => {
     if (link) sessionStorage.setItem(LINK_KEY, link)
     else sessionStorage.removeItem(LINK_KEY)
@@ -127,7 +135,7 @@ export function Einlesen() {
     setLink('')
     setShots([])
     setResult(null)
-    navigate('/rezept/neu?entwurf=1')
+    navigate(target ? `/rezept/${target.id}/bearbeiten?entwurf=1` : '/rezept/neu?entwurf=1')
   }
 
   const hasContent = text.trim().length > 0 || shots.length > 0
@@ -141,6 +149,11 @@ export function Einlesen() {
           <h1 className="page-title">Einlesen</h1>
         </header>
         <p className="page-lead">Screenshots oder Text rein, Zutaten und Schritte kommen automatisch. Du prüfst alles, bevor es ins Rezeptbuch kommt.</p>
+        {target && (
+          <p className="draft-banner glass" role="note">
+            Ergänzt „{target.title}“. <button type="button" className="link" onClick={() => setParams({}, { replace: true })}>Stattdessen neues Rezept</button>
+          </p>
+        )}
 
         <div className="read-label-row">
           <label htmlFor="quelle" className="section-label">Link zum Video</label>
@@ -233,7 +246,7 @@ export function Einlesen() {
                   {draft.steps.length} {draft.steps.length === 1 ? 'Schritt' : 'Schritte'} erkannt.
                   {source ? ' Der Link kommt als Quelle mit.' : ''} Foto und Kategorien ergänzt du im nächsten Schritt.
                 </p>
-                <button className="btn-primary" onClick={takeOver}>Prüfen und übernehmen</button>
+                <button className="btn-primary" onClick={takeOver}>{target ? `In „${target.title}“ übernehmen` : 'Prüfen und übernehmen'}</button>
                 <button className="btn-ghost" onClick={discard}>Verwerfen</button>
               </>
             ) : (
