@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aisleFor, groupItems, listName, parseItemInput, skipOnList, sumContributions, toBase } from './shopping-logic'
+import { aisleFor, defaultUnit, groupItems, listName, parseItemInput, skipOnList, sumContributions, toBase } from './shopping-logic'
 
 describe('toBase', () => {
   it('rechnet kg und l in g und ml um', () => {
@@ -135,5 +135,25 @@ describe('listName', () => {
     expect(listName('Tomatenmark')).toBe('Tomatenmark')
     expect(listName('Eigelb')).toBe('Eigelb')
     expect(listName('Spülmittel')).toBe('Spülmittel')
+  })
+})
+
+describe('defaultUnit', () => {
+  it('gibt Flüssigem ml und Abgewogenem g', () => {
+    expect(defaultUnit('Milch')).toBe('ml')
+    expect(defaultUnit('Hafermilch')).toBe('ml')
+    expect(defaultUnit('Olivenöl')).toBe('ml')
+    expect(defaultUnit('Kochsahne')).toBe('ml')
+    expect(defaultUnit('Mehl')).toBe('g')
+    expect(defaultUnit('Vollkornmehl')).toBe('g')
+    expect(defaultUnit('Frischkäse')).toBe('g')
+    expect(defaultUnit('Rinderhack')).toBe('g')
+  })
+  it('lässt Gezähltes ohne Einheit', () => {
+    expect(defaultUnit('Eier')).toBeNull()
+    expect(defaultUnit('Zwiebeln')).toBeNull()
+    expect(defaultUnit('Spülmittel')).toBeNull()
+    expect(defaultUnit('Zahnpasta')).toBeNull()
+    expect(defaultUnit('Paprika')).toBeNull()
   })
 })

@@ -202,3 +202,26 @@ export function listName(name: string): string {
   }
   return trimmed
 }
+
+// ── Passende Einheit, wenn keine angegeben ist ──────────────────────────────
+
+/** Flüssiges in ml (angezeigt ab 1000 als l), Abgewogenes in g (ab 1000 als kg). Gezählt wird der Rest. */
+const LIQUID = ['milch', 'sahne', 'saft', 'öl', 'brühe', 'fond', 'essig', 'sirup', 'wein', 'bier', 'wasser', 'limonade', 'cola', 'smoothie', 'drink']
+const WEIGHED = [
+  'mehl', 'zucker', 'reis', 'nudeln', 'pasta', 'spaghetti', 'penne', 'fusilli', 'tagliatelle', 'orzo', 'gnocchi', 'couscous', 'bulgur', 'quinoa',
+  'linsen', 'haferflocken', 'müsli', 'granola', 'quark', 'joghurt', 'skyr', 'käse', 'parmesan', 'feta', 'mozzarella', 'halloumi', 'butter', 'margarine',
+  'hack', 'hackfleisch', 'fleisch', 'hähnchen', 'hähnchenbrust', 'lachs', 'thunfisch', 'speck', 'schinken', 'kaffee', 'nüsse', 'mandeln', 'schokolade',
+  'kartoffeln', 'tomatenmark', 'salz', 'grieß', 'stärke', 'kakao', 'rosinen', 'spinat', 'erbsen', 'mais', 'beeren', 'trauben',
+]
+
+/** Sehen aus wie Lebensmittel, sind aber keine. */
+const NOT_WEIGHED = new Set(['zahnpasta', 'zahncreme', 'babyöl', 'körperöl', 'duschöl', 'massageöl'])
+
+/** Einheit für "Milch" oder "Mehl" ohne Angabe; null = einfach zählen (Stück). */
+export function defaultUnit(name: string): 'g' | 'ml' | null {
+  const last = name.trim().toLowerCase().split(/[\s,()-]+/).filter(Boolean).pop() ?? ''
+  if (!last || NOT_WEIGHED.has(last)) return null
+  if (LIQUID.some((w) => last.endsWith(w))) return 'ml'
+  if (WEIGHED.some((w) => last.endsWith(w))) return 'g'
+  return null
+}

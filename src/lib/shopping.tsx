@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './auth'
-import { aisleFor, listName, parseItemInput, skipOnList, toBase } from './shopping-logic'
+import { aisleFor, defaultUnit, listName, parseItemInput, skipOnList, toBase } from './shopping-logic'
 import { scaleAmount } from './units'
 import type { Recipe } from './recipes'
 
@@ -86,6 +86,7 @@ type ShoppingState = Data & {
   toggle: (itemId: string, checked?: boolean) => void
   setAmount: (itemId: string, amount: number | null) => Promise<void>
   setAisle: (itemId: string, aisle: string) => Promise<void>
+  setUnit: (itemId: string, unit: string) => Promise<void>
   deleteItem: (itemId: string) => Promise<void>
   clearChecked: (listId: string) => Promise<void>
   createList: (name: string) => Promise<string>
@@ -211,8 +212,9 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
   const addManual = useCallback(async (listId: string, text: string) => {
     const parsed = parseItemInput(text)
     if (!parsed) return
-    const base = toBase(parsed.amount, parsed.unit)
     const name = listName(parsed.name)
+    // "Milch" ohne Angabe: gleich in Litern führen, "Mehl" in Gramm. Mit Zahl ("2 Milch") wird gezählt.
+    const base = toBase(parsed.amount, parsed.unit ?? (parsed.amount == null ? defaultUnit(name) : null))
     await run((sb) => sb.rpc('add_manual_item', {
       p_list_id: listId, p_name: name, p_amount: base.amount, p_unit: base.unit, p_aisle: aisleFor(name, data.aisles),
     }))
@@ -231,6 +233,9 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
 
   const setAmount = useCallback((itemId: string, amount: number | null) =>
     run((sb) => sb.rpc('set_item_amount', { p_item_id: itemId, p_amount: amount })), [run])
+
+  const setUnit = useCallback((itemId: string, unit: string) =>
+    run((sb) => sb.from('shopping_item').update({ unit }).eq('id', itemId)), [run])
 
   const setAisle = useCallback(async (itemId: string, aisle: string) => {
     const item = data.items.find((i) => i.id === itemId)
@@ -260,8 +265,8 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ShoppingState>(() => ({
     ...data, loaded, unsynced: Object.keys(pending).length, lebensmittel, refresh,
-    addRecipe, removeRecipe, addManual, toggle, setAmount, setAisle, deleteItem, clearChecked, createList, renameList, deleteList,
-  }), [data, loaded, pending, lebensmittel, refresh, addRecipe, removeRecipe, addManual, toggle, setAmount, setAisle, deleteItem, clearChecked, createList, renameList, deleteList])
+    addRecipe, removeRecipe, addManual, toggle, setAmount, setAisle, setUnit, deleteItem, clearChecked, createList, renameList, deleteList,
+  }), [data, loaded, pending, lebensmittel, refresh, addRecipe, removeRecipe, addManual, toggle, setAmount, setAisle, setUnit, deleteItem, clearChecked, createList, renameList, deleteList])
 
   return <ShoppingContext.Provider value={value}>{children}</ShoppingContext.Provider>
 }

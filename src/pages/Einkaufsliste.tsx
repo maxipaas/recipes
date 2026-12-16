@@ -6,7 +6,7 @@ import { Sheet } from '../components/Sheet'
 import { SwipeRow } from '../components/SwipeRow'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../lib/auth'
-import { AISLES, groupItems, sumContributions } from '../lib/shopping-logic'
+import { AISLES, defaultUnit, groupItems, sumContributions, toBase } from '../lib/shopping-logic'
 import { useShopping, type ListRecipe, type ShoppingItem, type ShoppingList } from '../lib/shopping'
 import { formatQuantity, parseAmount } from '../lib/units'
 
@@ -71,7 +71,8 @@ export function Einkaufsliste() {
 
   const row = (item: ShoppingItem) => {
     const sum = sumContributions(item.contributions)
-    const qty = sum == null ? (item.unit === 'Stück' ? '' : item.unit ?? '') : formatQuantity(sum, item.unit ?? 'Stück')
+    // Ohne Menge nur die drei Punkte zeigen, kein einsames „ml“.
+    const qty = sum == null ? '' : formatQuantity(sum, item.unit ?? 'Stück')
     const sub = subtitle(item)
     return (
       <SwipeRow key={item.id} className={item.checked ? 'item item--done' : 'item'} deleteLabel="Löschen" onDelete={() => removeItem(item)}>
@@ -229,14 +230,46 @@ function RecipesOnList({ recipes, busy, onRemove }: { recipes: ListRecipe[]; bus
   )
 }
 
+/** Wie die Menge im Blatt erscheint: 1500 ml als 1,5 l; "Milch" ohne Angabe gleich in l. */
+function initialDisplay(name: string, unit: string, sum: number | null): { unit: string; amount: number | null } {
+  if (sum == null) {
+    if (unit === 'Stück') {
+      const d = defaultUnit(name)
+      if (d) return { unit: d === 'ml' ? 'l' : 'g', amount: null }
+    }
+    return { unit: unit === 'ml' && defaultUnit(name) === 'ml' ? 'l' : unit, amount: null }
+  }
+  if (unit === 'g' && sum >= 1000) return { unit: 'kg', amount: sum / 1000 }
+  if (unit === 'ml' && sum >= 1000) return { unit: 'l', amount: sum / 1000 }
+  return { unit, amount: sum }
+}
+
 function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void }) {
   const shop = useShopping()
   const sum = sumContributions(item.contributions)
-  const [amount, setAmount] = useState(sum == null ? '' : String(sum).replace('.', ','))
+  const fromRecipe = item.contributions.some((c) => c.list_recipe_id)
+  const baseUnit = item.unit ?? 'Stück'
+  // Zutaten aus Rezepten: nur zwischen g/kg bzw. ml/l wechseln, sonst stimmen die Summen nicht mehr.
+  const units = fromRecipe
+    ? (baseUnit === 'g' ? ['g', 'kg'] : baseUnit === 'ml' ? ['ml', 'l'] : [baseUnit])
+    : [...new Set(['Stück', 'g', 'kg', 'ml', 'l', baseUnit])]
+  const start = initialDisplay(item.name, baseUnit, sum)
+  const [unit, setUnit] = useState(start.unit)
+  const [amount, setAmount] = useState(start.amount == null ? '' : String(start.amount).replace('.', ','))
   const [aisle, setAisle] = useState(item.aisle)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const fromRecipe = item.contributions.some((c) => c.list_recipe_id)
+
+  function pickUnit(next: string) {
+    // Zahl mit umrechnen, wenn nur zwischen g/kg oder ml/l gewechselt wird.
+    const n = parseAmount(amount)
+    if (n != null && !isNaN(n)) {
+      const factor = (unit === 'g' && next === 'kg') || (unit === 'ml' && next === 'l') ? 1 / 1000
+        : (unit === 'kg' && next === 'g') || (unit === 'l' && next === 'ml') ? 1000 : 1
+      if (factor !== 1) setAmount(String(Math.round(n * factor * 1000) / 1000).replace('.', ','))
+    }
+    setUnit(next)
+  }
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -245,11 +278,18 @@ function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void 
     setBusy(true)
     setError('')
     try {
-      if (parsed !== sum) await shop.setAmount(item.id, parsed)
+      const base = toBase(parsed, unit)
+      // Ohne Menge rechnet toBase nicht um: kg und l trotzdem als g bzw. ml speichern.
+      const nextUnit = ({ kg: 'g', l: 'ml' } as Record<string, string>)[base.unit ?? ''] ?? base.unit ?? 'Stück'
+      if (nextUnit !== baseUnit) await shop.setUnit(item.id, nextUnit)
+      if (nextUnit !== baseUnit || base.amount !== sum) await shop.setAmount(item.id, base.amount)
       if (aisle !== item.aisle) await shop.setAisle(item.id, aisle)
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Etwas ist schiefgelaufen.')
+      const msg = err instanceof Error ? err.message : ''
+      setError(/duplicate|shopping_item_merge/i.test(msg)
+        ? `„${item.name}“ steht in dieser Einheit schon auf der Liste.`
+        : msg || 'Etwas ist schiefgelaufen.')
       setBusy(false)
     }
   }
@@ -269,8 +309,18 @@ function ItemSheet({ item, onClose }: { item: ShoppingItem; onClose: () => void 
   return (
     <Sheet title={item.name} onClose={onClose}>
       <form className="stack" onSubmit={save}>
-        <label className="field-label" htmlFor="menge">Menge in {item.unit ?? 'Stück'}</label>
-        <input id="menge" className="field" inputMode="decimal" placeholder="ohne Menge" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <label className="field-label" htmlFor="menge">Menge</label>
+        <div className="qty-row">
+          <input id="menge" className="field" inputMode="decimal" placeholder="ohne Menge" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          {units.length > 1 && (
+            <div className="unit-pick" role="radiogroup" aria-label="Einheit">
+              {units.map((u) => (
+                <button key={u} type="button" role="radio" aria-checked={unit === u} className={unit === u ? 'unit-opt unit-opt--on' : 'unit-opt'} onClick={() => pickUnit(u)}>{u}</button>
+              ))}
+            </div>
+          )}
+          {units.length === 1 && <span className="unit-fixed">{unit}</span>}
+        </div>
         <label className="field-label" htmlFor="gang">Gang im Supermarkt</label>
         <select id="gang" className="field" value={aisle} onChange={(e) => setAisle(e.target.value)}>
           {AISLES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
