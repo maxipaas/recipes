@@ -7,6 +7,7 @@ import { useShopping } from '../lib/shopping'
 import { formatQuantity, scaleAmount } from '../lib/units'
 import { sourcePlatform } from '../lib/url'
 import { assignGradients, placeholderGradient } from '../lib/placeholder'
+import { useKeepScreenOn } from '../lib/wakeLock'
 
 export function RecipeDetail() {
   const { id } = useParams()
@@ -19,6 +20,8 @@ export function RecipeDetail() {
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState<string | null>(null)
   const [listError, setListError] = useState<string | null>(null)
+  // Beim Kochen soll das iPhone nicht ausgehen.
+  useKeepScreenOn(Boolean(recipe))
 
   useEffect(() => {
     if (recipe) setServings(recipe.servings)

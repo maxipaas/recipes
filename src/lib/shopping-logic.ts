@@ -162,3 +162,43 @@ export function groupItems<T extends SortableItem>(items: T[]) {
     done,
   }
 }
+
+// ── Einzahl und Mehrzahl zusammenführen ─────────────────────────────────────
+
+/**
+ * Häufige Zutaten, die mal in Einzahl, mal in Mehrzahl in Rezepten stehen.
+ * Auf der Liste steht immer die Mehrzahl ("Zwiebeln", "Eier"), so landet beides in einer Zeile.
+ * Greift auch am Ende zusammengesetzter Wörter: "Kirschtomate" → "Kirschtomaten".
+ */
+const PLURALS: [string, string][] = [
+  ['zwiebel', 'zwiebeln'], ['tomate', 'tomaten'], ['kartoffel', 'kartoffeln'], ['karotte', 'karotten'], ['möhre', 'möhren'],
+  ['zitrone', 'zitronen'], ['limette', 'limetten'], ['orange', 'orangen'], ['banane', 'bananen'], ['apfel', 'äpfel'],
+  ['birne', 'birnen'], ['gurke', 'gurken'], ['aubergine', 'auberginen'], ['champignon', 'champignons'], ['pilz', 'pilze'],
+  ['schalotte', 'schalotten'], ['chilischote', 'chilischoten'], ['schote', 'schoten'], ['avocado', 'avocados'], ['mango', 'mangos'],
+  ['zehe', 'zehen'], ['tortilla', 'tortillas'], ['wrap', 'wraps'], ['nudel', 'nudeln'], ['erbse', 'erbsen'], ['bohne', 'bohnen'],
+  ['olive', 'oliven'], ['nuss', 'nüsse'], ['mandel', 'mandeln'], ['beere', 'beeren'], ['dattel', 'datteln'], ['feige', 'feigen'],
+  ['paprikaschote', 'paprikaschoten'], ['lauchstange', 'lauchstangen'], ['stange', 'stangen'], ['blatt', 'blätter'],
+  ['knolle', 'knollen'], ['rübe', 'rüben'], ['radieschen', 'radieschen'], ['brötchen', 'brötchen'],
+]
+/** Diese nur als ganzes Wort, sonst würde "Brei" zu "Breier". */
+const WHOLE_PLURALS: Record<string, string> = { ei: 'eier' }
+
+export function listName(name: string): string {
+  const trimmed = name.trim().replace(/\s+/g, ' ')
+  const m = trimmed.match(/^(.*?)(\S+)$/)
+  if (!m) return trimmed
+  const [, head, word] = m
+  const lower = word.toLowerCase()
+  const keep = (plural: string, prefixLen: number) => {
+    const prefix = word.slice(0, prefixLen)
+    let rest = plural
+    // Groß-/Kleinschreibung vom Original übernehmen, wenn die Ersetzung das ganze Wort ist.
+    if (!prefix && word[0] === word[0].toUpperCase()) rest = plural[0].toUpperCase() + plural.slice(1)
+    return head + prefix + rest
+  }
+  if (WHOLE_PLURALS[lower]) return keep(WHOLE_PLURALS[lower], 0)
+  for (const [singular, plural] of PLURALS) {
+    if (lower.endsWith(singular)) return keep(plural, word.length - singular.length)
+  }
+  return trimmed
+}

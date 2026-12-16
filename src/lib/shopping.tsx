@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './auth'
-import { aisleFor, parseItemInput, skipOnList, toBase } from './shopping-logic'
+import { aisleFor, listName, parseItemInput, skipOnList, toBase } from './shopping-logic'
 import { scaleAmount } from './units'
 import type { Recipe } from './recipes'
 
@@ -199,7 +199,8 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
       .filter((i) => i.name.trim() && !skipOnList(i.name))
       .map((i) => {
         const base = toBase(scaleAmount(i.amount, recipe.servings, servings), i.unit)
-        return { name: i.name.trim(), amount: base.amount, unit: base.unit, aisle: aisleFor(i.name, data.aisles) }
+        const name = listName(i.name)
+        return { name, amount: base.amount, unit: base.unit, aisle: aisleFor(name, data.aisles) }
       })
     await run((sb) => sb.rpc('add_recipe_to_list', { p_recipe_id: recipe.id, p_servings: servings, p_items: items }))
     return items.length
@@ -211,8 +212,9 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
     const parsed = parseItemInput(text)
     if (!parsed) return
     const base = toBase(parsed.amount, parsed.unit)
+    const name = listName(parsed.name)
     await run((sb) => sb.rpc('add_manual_item', {
-      p_list_id: listId, p_name: parsed.name, p_amount: base.amount, p_unit: base.unit, p_aisle: aisleFor(parsed.name, data.aisles),
+      p_list_id: listId, p_name: name, p_amount: base.amount, p_unit: base.unit, p_aisle: aisleFor(name, data.aisles),
     }))
   }, [run, data.aisles])
 

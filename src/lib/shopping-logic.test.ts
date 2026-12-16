@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aisleFor, groupItems, parseItemInput, skipOnList, sumContributions, toBase } from './shopping-logic'
+import { aisleFor, groupItems, listName, parseItemInput, skipOnList, sumContributions, toBase } from './shopping-logic'
 
 describe('toBase', () => {
   it('rechnet kg und l in g und ml um', () => {
@@ -110,5 +110,30 @@ describe('skipOnList', () => {
     expect(skipOnList('Wasser')).toBe(true)
     expect(skipOnList('lauwarmes Wasser')).toBe(true)
     expect(skipOnList('Mineralwasser')).toBe(false)
+  })
+})
+
+describe('listName', () => {
+  it('macht aus Einzahl und Mehrzahl denselben Namen', () => {
+    expect(listName('Zwiebel')).toBe('Zwiebeln')
+    expect(listName('Zwiebeln')).toBe('Zwiebeln')
+    expect(listName('Ei')).toBe('Eier')
+    expect(listName('Eier')).toBe('Eier')
+    expect(listName('Tomate')).toBe('Tomaten')
+    expect(listName('Apfel')).toBe('Äpfel')
+  })
+  it('wirkt am Wortende und behält Beiwörter', () => {
+    expect(listName('rote Zwiebel')).toBe('rote Zwiebeln')
+    expect(listName('Kirschtomate')).toBe('Kirschtomaten')
+    expect(listName('Frühlingszwiebel')).toBe('Frühlingszwiebeln')
+    expect(listName('Knoblauchzehe')).toBe('Knoblauchzehen')
+  })
+  it('lässt alles andere in Ruhe', () => {
+    expect(listName('Mehl')).toBe('Mehl')
+    expect(listName('Brei')).toBe('Brei')
+    expect(listName('Mangold')).toBe('Mangold')
+    expect(listName('Tomatenmark')).toBe('Tomatenmark')
+    expect(listName('Eigelb')).toBe('Eigelb')
+    expect(listName('Spülmittel')).toBe('Spülmittel')
   })
 })

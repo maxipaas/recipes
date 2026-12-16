@@ -4,19 +4,29 @@ import { assignGradients, placeholderGradient } from '../lib/placeholder'
 import { HouseholdButton } from '../components/HouseholdButton'
 import { CloseIcon, DiceIcon, HeartIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
-import { totalMinutes, useRecipes, type Recipe } from '../lib/recipes'
+import { useRecipes, type Recipe } from '../lib/recipes'
 
 const FAVORITES = 'favoriten'
-const QUICK = 'schnell30'
 const POSITION_KEY = 'rezeptbuch.position'
 const FILTER_KEY = 'rezeptbuch.filter'
+const VIEW_KEY = 'rezeptbuch.view'
+type View = 'book' | 'gallery'
 
 export function Rezeptbuch() {
   const { recipes, categories, imageUrl, loaded } = useRecipes()
-  const [filter, setFilter] = useState<string | null>(() => sessionStorage.getItem(FILTER_KEY))
+  // "schnell30" war der frühere Filter "Bis 30 Min"; den gibt es nicht mehr.
+  const [filter, setFilter] = useState<string | null>(() => {
+    const f = sessionStorage.getItem(FILTER_KEY)
+    return f === 'schnell30' ? null : f
+  })
+  const [view, setView] = useState<View>(() => (sessionStorage.getItem(VIEW_KEY) === 'gallery' ? 'gallery' : 'book'))
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const searchInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    sessionStorage.setItem(VIEW_KEY, view)
+  }, [view])
 
   useEffect(() => {
     if (filter) sessionStorage.setItem(FILTER_KEY, filter)
@@ -24,14 +34,12 @@ export function Rezeptbuch() {
   }, [filter])
 
   const usedCategories = categories.filter((c) => recipes.some((r) => r.category_ids.includes(c.id)))
-  const hasQuick = recipes.some((r) => (totalMinutes(r) ?? Infinity) <= 30)
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
     return recipes.filter((r) => {
       if (filter === FAVORITES && !r.is_favorite) return false
-      if (filter === QUICK && (totalMinutes(r) ?? Infinity) > 30) return false
-      if (filter && filter !== FAVORITES && filter !== QUICK && !r.category_ids.includes(filter)) return false
+      if (filter && filter !== FAVORITES && !r.category_ids.includes(filter)) return false
       if (q && !r.title.toLowerCase().includes(q) && !r.ingredients.some((i) => i.name.toLowerCase().includes(q))) return false
       return true
     })
@@ -82,7 +90,6 @@ export function Rezeptbuch() {
           <div className="chips chips--scroll" role="group" aria-label="Filter">
             {chip(null, 'Alle')}
             {recipes.some((r) => r.is_favorite) && chip(FAVORITES, 'Favoriten')}
-            {hasQuick && chip(QUICK, 'Bis 30 Min')}
             {usedCategories.map((c) => chip(c.id, c.name))}
           </div>
         )}
@@ -108,7 +115,9 @@ export function Rezeptbuch() {
           </section>
         )}
 
-        {shown.length > 0 && <Book recipes={shown} imageUrl={imageUrl} categories={categories} resetKey={`${filter}|${query}`} />}
+        {shown.length > 0 && (view === 'book'
+          ? <Book recipes={shown} imageUrl={imageUrl} resetKey={`${filter}|${query}`} onToggleView={() => setView('gallery')} />
+          : <Gallery recipes={shown} imageUrl={imageUrl} onToggleView={() => setView('book')} />)}
       </main>
     </>
   )
@@ -116,13 +125,13 @@ export function Rezeptbuch() {
 
 type BookProps = {
   recipes: Recipe[]
-  categories: { id: string; name: string }[]
   imageUrl: (path: string | null) => string | null
   resetKey: string
+  onToggleView: () => void
 }
 
 /** Das Blätter-Buch: eine Karte pro Rezept, wischen mit nativem Scroll-Snap (flüssig auf dem iPhone). */
-function Book({ recipes, categories, imageUrl, resetKey }: BookProps) {
+function Book({ recipes, imageUrl, resetKey, onToggleView }: BookProps) {
   const track = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
   const frame = useRef(0)
@@ -211,7 +220,6 @@ function Book({ recipes, categories, imageUrl, resetKey }: BookProps) {
       <div className="book" ref={track} onScroll={onScroll} role="region" aria-label="Rezeptbuch, wischen zum Blättern" tabIndex={0}>
         {recipes.map((r, i) => {
           const img = imageUrl(r.image_path)
-          const cats = r.category_ids.map((id) => categories.find((c) => c.id === id)?.name).filter(Boolean).slice(0, 2)
           return (
             <article key={r.id} className="book-card" aria-label={`${r.title}, Seite ${i + 1} von ${recipes.length}`}
               // Tipp irgendwo auf die Karte: mittlere Karte öffnen, Nachbarkarte heranholen.
@@ -222,8 +230,6 @@ function Book({ recipes, categories, imageUrl, resetKey }: BookProps) {
               }}>
               {img ? <img src={img} alt="" className="book-photo" loading={Math.abs(i - index) < 3 ? 'eager' : 'lazy'} />
                 : <span className="book-photo book-photo--empty" aria-hidden="true" style={{ background: placeholderGradient(r.id, gradients) }}>{r.title.slice(0, 1)}</span>}
-              {cats.length > 0 && <span className="book-badge glass-strong book-badge--left">{cats.join(' · ')}</span>}
-              <span className="book-badge glass-strong book-badge--right">{i + 1} / {recipes.length}</span>
               {/* Nur der Titel über dem Bild. Antippen der Karte öffnet das Rezept. */}
               <div className="book-caption">
                 <h2 className="book-title">
@@ -240,23 +246,80 @@ function Book({ recipes, categories, imageUrl, resetKey }: BookProps) {
         })}
       </div>
 
-      <div className="book-footer">
-        <button className="btn-pill glass" onClick={random} disabled={recipes.length < 2} aria-label="Zufallsrezept">
-          <DiceIcon /> Zufall
-        </button>
-        {recipes.length <= 12 ? (
-          <div className="dots">
-            {recipes.map((r, i) => (
-              <button key={r.id} aria-label={`Seite ${i + 1}: ${r.title}`} aria-current={i === index} onClick={() => scrollToIndex(i, true)}>
-                <span className={i === index ? 'dot dot--on' : 'dot'} />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <span className="hint" aria-live="polite">Seite {index + 1} von {recipes.length}</span>
-        )}
-        <Link to="/rezept/neu" className="btn-pill glass" aria-label="Neues Rezept"><PlusIcon /> Neu</Link>
+      <BookFooter view="book" count={recipes.length} index={index} onToggle={onToggleView} onRandom={random} />
+    </>
+  )
+}
+
+type FooterProps = { view: View; count: number; index: number; onToggle: () => void; onRandom: () => void }
+
+/** Unter dem Buch: Zufall, die Seiten-Punkte (Tipp: Galerie an/aus) und Neu. */
+function BookFooter({ view, count, index, onToggle, onRandom }: FooterProps) {
+  return (
+    <div className="book-footer">
+      <button className="btn-pill glass" onClick={onRandom} disabled={count < 2} aria-label="Zufallsrezept">
+        <DiceIcon /> Zufall
+      </button>
+      <button className={`dots ${view === 'gallery' ? 'dots--gallery' : ''}`} onClick={onToggle}
+        aria-label={view === 'book' ? 'Alle Rezepte als Galerie zeigen' : 'Zurück zum Blättern'} aria-pressed={view === 'gallery'}>
+        {count <= 12
+          ? Array.from({ length: count }, (_, i) => <span key={i} className={i === index ? 'dot dot--on' : 'dot'} />)
+          : <span className="dots-text">{index + 1} / {count}</span>}
+      </button>
+      <Link to="/rezept/neu" className="btn-pill glass" aria-label="Neues Rezept"><PlusIcon /> Neu</Link>
+    </div>
+  )
+}
+
+type GalleryProps = { recipes: Recipe[]; imageUrl: (path: string | null) => string | null; onToggleView: () => void }
+
+/** Alle Rezepte auf einen Blick: drei nebeneinander, Tipp öffnet das Rezept. */
+function Gallery({ recipes, imageUrl, onToggleView }: GalleryProps) {
+  const navigate = useNavigate()
+  const allRecipes = useRecipes().recipes
+  const gradients = useMemo(() => assignGradients(allRecipes.map((x) => x.id)), [allRecipes])
+  const current = Math.max(0, recipes.findIndex((r) => r.id === sessionStorage.getItem(POSITION_KEY)))
+  const grid = useRef<HTMLDivElement>(null)
+
+  // Das zuletzt angesehene Rezept ins Bild holen.
+  useLayoutEffect(() => {
+    const el = grid.current?.children[current] as HTMLElement | undefined
+    if (el && grid.current) grid.current.scrollTop = Math.max(0, el.offsetTop - grid.current.clientHeight / 3)
+  }, [current])
+
+  function open(r: Recipe) {
+    sessionStorage.setItem(POSITION_KEY, r.id)
+    navigate(`/rezept/${r.id}`)
+  }
+
+  function random() {
+    if (recipes.length < 2) return
+    let i = current
+    while (i === current) i = Math.floor(Math.random() * recipes.length)
+    sessionStorage.setItem(POSITION_KEY, recipes[i].id)
+    onToggleView()
+  }
+
+  return (
+    <>
+      <div className="gallery" ref={grid} role="list" aria-label="Alle Rezepte">
+        {recipes.map((r, i) => {
+          const img = imageUrl(r.image_path)
+          return (
+            <button key={r.id} role="listitem" className={`gallery-tile ${i === current ? 'gallery-tile--current' : ''}`} onClick={() => open(r)}>
+              {img ? <img src={img} alt="" className="book-photo" loading={i < 12 ? 'eager' : 'lazy'} />
+                : <span className="book-photo book-photo--empty gallery-initial" aria-hidden="true" style={{ background: placeholderGradient(r.id, gradients) }}>{r.title.slice(0, 1)}</span>}
+              <span className="gallery-caption">
+                <span className="gallery-title">
+                  {r.is_favorite && <HeartIcon filled className="gallery-heart" aria-hidden="true" />}
+                  {r.title}
+                </span>
+              </span>
+            </button>
+          )
+        })}
       </div>
+      <BookFooter view="gallery" count={recipes.length} index={current} onToggle={onToggleView} onRandom={random} />
     </>
   )
 }
