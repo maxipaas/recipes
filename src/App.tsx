@@ -12,6 +12,7 @@ import { Onboarding } from './pages/Onboarding'
 import { RecipeDetail } from './pages/RecipeDetail'
 import { RecipeForm } from './pages/RecipeForm'
 import { RecipesProvider } from './lib/recipes'
+import { ShoppingProvider } from './lib/shopping'
 import { Setup } from './pages/Setup'
 
 export function App() {
@@ -31,6 +32,7 @@ export function App() {
 
   return (
     <RecipesProvider>
+    <ShoppingProvider>
       <Routes>
         <Route path="/" element={<Rezeptbuch />} />
         <Route path="/einkaufsliste" element={<Einkaufsliste />} />
@@ -43,6 +45,7 @@ export function App() {
       </Routes>
       {/* Rezeptseiten haben eigene Knöpfe, wie im Design ohne Tab-Leiste. */}
       {!pathname.startsWith('/rezept/') && <TabBar />}
+    </ShoppingProvider>
     </RecipesProvider>
   )
 }

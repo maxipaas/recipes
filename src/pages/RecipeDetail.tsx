@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { BackIcon, ClockIcon, EditIcon, HeartIcon, LinkIcon, MinusIcon, OvenIcon, PauseIcon, PlusIcon, ThermoIcon } from '../components/icons'
+import { BackIcon, ClockIcon, EditIcon, HeartIcon, LinkIcon, ListIcon, MinusIcon, OvenIcon, PauseIcon, PlusIcon, ThermoIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
 import { OVEN_MODES, OVEN_RACKS, formatMinutes, totalMinutes, useRecipes } from '../lib/recipes'
+import { useShopping } from '../lib/shopping'
 import { formatQuantity, scaleAmount } from '../lib/units'
 import { sourceLabel } from '../lib/url'
 
@@ -13,10 +14,20 @@ export function RecipeDetail() {
   const recipe = recipes.find((r) => r.id === id)
   const [servings, setServings] = useState(recipe?.servings ?? 2)
   const [error, setError] = useState<string | null>(null)
+  const shop = useShopping()
+  const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState<string | null>(null)
+  const [listError, setListError] = useState<string | null>(null)
 
   useEffect(() => {
     if (recipe) setServings(recipe.servings)
   }, [recipe?.id, recipe?.servings])
+
+  useEffect(() => {
+    if (!added) return
+    const t = setTimeout(() => setAdded(null), 6000)
+    return () => clearTimeout(t)
+  }, [added])
 
   if (!recipe) {
     return (
@@ -126,6 +137,36 @@ export function RecipeDetail() {
           ) : (
             <p className="hint">Noch keine Zutaten eingetragen.</p>
           )}
+
+          {recipe.ingredients.length > 0 && (() => {
+            const onList = shop.listRecipes.find((r) => r.recipe_id === recipe.id)
+            const addToList = async () => {
+              setAdding(true)
+              setListError(null)
+              setAdded(null)
+              try {
+                const n = await shop.addRecipe(recipe, servings)
+                setAdded(`${n} ${n === 1 ? 'Zutat' : 'Zutaten'} für ${servings} ${servings === 1 ? 'Portion' : 'Portionen'} stehen auf der Einkaufsliste.`)
+              } catch (e) {
+                setListError(e instanceof Error ? e.message : 'Etwas ist schiefgelaufen.')
+              } finally {
+                setAdding(false)
+              }
+            }
+            return (
+              <div className="to-list">
+                <button className="btn-primary" disabled={adding} onClick={addToList}>
+                  <ListIcon width={20} height={20} /> {adding ? 'Kommt auf die Liste …' : 'Auf die Einkaufsliste'}
+                </button>
+                {listError && <p className="error" role="alert">{listError}</p>}
+                <p className="hint" role="status">
+                  {added ? <>{added} <Link to="/einkaufsliste" className="link">Zur Liste</Link></>
+                    : onList ? `Steht schon mit ${onList.servings} ${onList.servings === 1 ? 'Portion' : 'Portionen'} auf der Liste. Nochmal tippen zählt ${servings} dazu.`
+                    : null}
+                </p>
+              </div>
+            )
+          })()}
 
           {recipe.steps.length > 0 && (
             <>
