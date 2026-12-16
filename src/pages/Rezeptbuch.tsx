@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { assignGradients, placeholderGradient } from '../lib/placeholder'
 import { HouseholdButton } from '../components/HouseholdButton'
 import { CloseIcon, DiceIcon, HeartIcon, PlusIcon, SearchIcon } from '../components/icons'
@@ -20,7 +20,15 @@ export function Rezeptbuch() {
     const f = sessionStorage.getItem(FILTER_KEY)
     return f === 'schnell30' ? null : f
   })
-  const [view, setView] = useState<View>(() => (sessionStorage.getItem(VIEW_KEY) === 'gallery' ? 'gallery' : 'book'))
+  const location = useLocation()
+  const navType = useNavigationType()
+  // Nur beim Tipp auf den Reiter, nicht beim Zurückkommen aus einem Rezept (dort bleibt der Eintrag im Verlauf gleich).
+  const fromTab = navType !== 'POP' && (location.state as { bookView?: boolean } | null)?.bookView === true
+  const [view, setView] = useState<View>(() => (!fromTab && sessionStorage.getItem(VIEW_KEY) === 'gallery' ? 'gallery' : 'book'))
+  // Tipp auf den Reiter, während man schon im Rezeptbuch ist: jede Navigation hat einen neuen key.
+  useEffect(() => {
+    if (fromTab) setView('book')
+  }, [location.key, fromTab])
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const searchInput = useRef<HTMLInputElement>(null)

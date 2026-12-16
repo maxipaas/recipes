@@ -11,7 +11,8 @@ export function TabBar() {
   return (
     <nav className="tabbar glass-strong" aria-label="Hauptnavigation">
       {tabs.map(({ to, label, Icon, end }) => (
-        <NavLink key={to} to={to} end={end} className="tab">
+        // Der Reiter "Rezeptbuch" öffnet immer die Buchansicht, auch aus der Galerie heraus.
+        <NavLink key={to} to={to} end={end} className="tab" state={to === '/' ? { bookView: true } : undefined}>
           <Icon />
           {label}
         </NavLink>
