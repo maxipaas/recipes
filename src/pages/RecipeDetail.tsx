@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { BackIcon, ClockIcon, EditIcon, HeartIcon, LinkIcon, ListIcon, MinusIcon, OvenIcon, PauseIcon, PlusIcon, ThermoIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
-import { OVEN_MODES, OVEN_RACKS, formatMinutes, totalMinutes, useRecipes } from '../lib/recipes'
+import { OVEN_MODES, OVEN_RACKS, cookMinutes, formatMinutes, totalMinutes, useRecipes } from '../lib/recipes'
 import { useShopping } from '../lib/shopping'
 import { formatQuantity, scaleAmount } from '../lib/units'
 import { sourcePlatform } from '../lib/url'
@@ -49,7 +49,8 @@ export function RecipeDetail() {
 
   const tiles: { icon: ReactNode; label: string; value: string }[] = []
   if (recipe.prep_min) tiles.push({ icon: <ClockIcon />, label: 'Vorbereiten', value: formatMinutes(recipe.prep_min) })
-  if (recipe.cook_min) tiles.push({ icon: <ClockIcon />, label: 'Kochen/Backen', value: formatMinutes(recipe.cook_min) })
+  const cook = cookMinutes(recipe)
+  if (cook) tiles.push({ icon: <ClockIcon />, label: recipe.cook_min ? 'Kochen/Backen' : 'Backen', value: formatMinutes(cook) })
   if (recipe.rest_min) tiles.push({ icon: <PauseIcon />, label: 'Ruhen', value: formatMinutes(recipe.rest_min) })
 
   async function favorite() {

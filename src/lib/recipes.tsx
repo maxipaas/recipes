@@ -44,8 +44,11 @@ export const OVEN_MODES: Record<OvenMode, string> = {
 }
 export const OVEN_RACKS: Record<OvenRack, string> = { unten: 'unten', mitte: 'Mitte', oben: 'oben' }
 
-export const totalMinutes = (r: Pick<Recipe, 'prep_min' | 'cook_min' | 'rest_min'>) =>
-  (r.prep_min ?? 0) + (r.cook_min ?? 0) + (r.rest_min ?? 0) || null
+/** Koch- bzw. Backzeit: ohne eigene Kochzeit zählt die Backzeit im Ofen. */
+export const cookMinutes = (r: Pick<Recipe, 'cook_min' | 'oven_min'>) => r.cook_min || r.oven_min || null
+
+export const totalMinutes = (r: Pick<Recipe, 'prep_min' | 'cook_min' | 'rest_min' | 'oven_min'>) =>
+  (r.prep_min ?? 0) + (cookMinutes(r) ?? 0) + (r.rest_min ?? 0) || null
 
 export function formatMinutes(min: number | null): string {
   if (!min) return ''
