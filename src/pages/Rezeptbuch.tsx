@@ -2,9 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useNavigate } from 'react-router'
 import { assignGradients, placeholderGradient } from '../lib/placeholder'
 import { HouseholdButton } from '../components/HouseholdButton'
-import { ArrowRightIcon, CloseIcon, DiceIcon, HeartIcon, PlusIcon, SearchIcon } from '../components/icons'
+import { CloseIcon, DiceIcon, HeartIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
-import { formatMinutes, totalMinutes, useRecipes, type Recipe } from '../lib/recipes'
+import { totalMinutes, useRecipes, type Recipe } from '../lib/recipes'
 
 const FAVORITES = 'favoriten'
 const QUICK = 'schnell30'
@@ -211,7 +211,6 @@ function Book({ recipes, categories, imageUrl, resetKey }: BookProps) {
       <div className="book" ref={track} onScroll={onScroll} role="region" aria-label="Rezeptbuch, wischen zum Blättern" tabIndex={0}>
         {recipes.map((r, i) => {
           const img = imageUrl(r.image_path)
-          const total = totalMinutes(r)
           const cats = r.category_ids.map((id) => categories.find((c) => c.id === id)?.name).filter(Boolean).slice(0, 2)
           return (
             <article key={r.id} className="book-card" aria-label={`${r.title}, Seite ${i + 1} von ${recipes.length}`}
@@ -225,21 +224,16 @@ function Book({ recipes, categories, imageUrl, resetKey }: BookProps) {
                 : <span className="book-photo book-photo--empty" aria-hidden="true" style={{ background: placeholderGradient(r.id, gradients) }}>{r.title.slice(0, 1)}</span>}
               {cats.length > 0 && <span className="book-badge glass-strong book-badge--left">{cats.join(' · ')}</span>}
               <span className="book-badge glass-strong book-badge--right">{i + 1} / {recipes.length}</span>
-              <div className="book-panel glass-strong">
+              {/* Nur der Titel über dem Bild. Antippen der Karte öffnet das Rezept. */}
+              <div className="book-caption">
                 <h2 className="book-title">
                   {r.title}
                   {r.is_favorite && <HeartIcon filled className="book-heart" role="img" aria-label="Favorit" aria-hidden={false} />}
                 </h2>
-                <div className="book-meta">
-                  {total && <span>{formatMinutes(total)}</span>}
-                  {r.oven_temp ? <span>{r.oven_temp} °C</span> : null}
-                  {r.ingredients.length === 0 && r.steps.length === 0
-                    ? <span className="book-meta-note">{r.source_url ? 'Nur Link' : 'Noch ohne Zutaten'}</span>
-                    : <span>{r.servings} {r.servings === 1 ? 'Portion' : 'Portionen'}</span>}
-                </div>
-                <Link to={`/rezept/${r.id}`} className="book-open" tabIndex={i === index ? 0 : -1}>
-                  Rezept öffnen <ArrowRightIcon />
-                </Link>
+                {r.ingredients.length === 0 && r.steps.length === 0 && (
+                  <span className="book-note">{r.source_url ? 'Nur Link' : 'Noch ohne Zutaten'}</span>
+                )}
+                <Link to={`/rezept/${r.id}`} className="visually-hidden" tabIndex={i === index ? 0 : -1}>Rezept öffnen</Link>
               </div>
             </article>
           )

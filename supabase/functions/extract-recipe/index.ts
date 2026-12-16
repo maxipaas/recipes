@@ -73,7 +73,8 @@ Regeln:
 - Einheiten in deutschen Kurzformen: g, kg, ml, l, EL, TL, Prise, Stück, Zehe, Bund, Dose, Packung, Becher, Scheibe, Tasse, Handvoll. tbsp = EL, tsp = TL. Amerikanische Maße umrechnen und sinnvoll runden: cup bei Flüssigkeiten in ml (1 cup = 240 ml), bei festen Zutaten in g, wenn das Gewicht gut schätzbar ist (1 cup Mehl ≈ 125 g, Zucker ≈ 200 g, geriebener Käse ≈ 100 g), sonst Tasse. oz in g (×28), lb in g (×454), fl oz in ml (×30). Zählbares ohne Einheit (2 Eier) hat unit null.
 - Zutatenname ohne Menge und ohne Zubereitungshinweis ("Zwiebel"), Hinweise wie "fein gehackt" gehören in note.
 - Schritte kurz und vollständig, ohne Nummern, in der richtigen Reihenfolge. Keine Werbung, Hashtags oder Emojis.
-- Zeiten in Minuten. Nur übernehmen, was genannt ist oder sich direkt aus den Schritten ergibt (z. B. "25 Minuten backen" ist cook_min 25 und oven_min 25).
+- Zeiten in Minuten. prep_min, cook_min und rest_min nur, wenn das Rezept sie ausdrücklich als Zeit für das ganze Rezept nennt (z. B. "Zubereitungszeit: 20 Min", "Kochzeit 30 Minuten", "Ruhezeit 1 Std"). Nie aus einzelnen Schritten ableiten, nie zusammenzählen, nie schätzen: "5 Minuten köcheln lassen" ist keine Kochzeit. Fehlt die Angabe, null.
+- oven_min nur, wenn ein Schritt ausdrücklich eine Backzeit im Backofen nennt (z. B. "25 Minuten im Ofen backen"), sonst null.
 - Steht kein Rezept im Material, setze is_recipe auf false und lass den Rest leer.`
 
 // ── Ergebnis prüfen und begrenzen, bevor es zur App geht ────────────────────

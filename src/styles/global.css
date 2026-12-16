@@ -436,3 +436,13 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 12px; 
 .paste-preview li:last-child { border-bottom: none; }
 .paste-qty { flex: none; min-width: 64px; font-weight: 700; color: var(--ink-70); }
 .empty-create { display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Rezeptbuch-Karte: großes Bild, nur der Titel unten darüber */
+.book-caption {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 72px 20px 22px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  background: linear-gradient(to top, rgba(22, 14, 20, 0.72) 0%, rgba(22, 14, 20, 0.38) 55%, rgba(22, 14, 20, 0) 100%);
+}
+.book-caption .book-title { color: #fff; font-size: 26px; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.25); }
+.book-caption .book-heart { color: #fff; }
+.book-note { height: 26px; padding: 0 10px; border-radius: 13px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, 0.85); color: #8A3510; }
