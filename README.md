@@ -3,7 +3,7 @@
 Eine schlichte Rezepte-App als PWA: Rezeptbuch zum Durchblättern, gemeinsame Einkaufsliste
 und Einlesen von Rezepten aus TikTok-Link, Screenshot oder Text.
 
-**Stand:** Stufe 4 (Rezepte aus Text und Screenshots mit Claude Haiku einlesen; gemeinsame Einkaufsliste mit Zusammenrechnen, Rezepte-Dropdown, eigenen Listen, Live-Abgleich und Abhaken ohne Netz; Rezeptbuch zum Blättern; Rezepte von Hand anlegen).
+**Stand:** Stufe 5 (Rezepte aus Screenshots und Text mit Claude Haiku einlesen, Link von TikTok, Instagram & Co. als Quelle; die App ruft diese Seiten nie selbst ab; gemeinsame Einkaufsliste mit Zusammenrechnen, Rezepte-Dropdown, eigenen Listen, Live-Abgleich und Abhaken ohne Netz; Rezeptbuch zum Blättern; Rezepte von Hand anlegen).
 
 ## Technik
 

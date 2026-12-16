@@ -370,3 +370,14 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 12px; 
 .row-note button { width: 22px; height: 22px; border: none; background: none; padding: 0; color: var(--ink-70); display: flex; align-items: center; justify-content: center; }
 .row-note svg { width: 12px; height: 12px; }
 .ing-note { color: var(--ink-70); }
+
+/* Stufe 5: Link als Quelle */
+.link-field { margin-top: 8px; height: 52px; border-radius: 26px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; color: var(--ink-70); }
+.link-field--invalid { border-color: rgba(200, 60, 40, 0.5); }
+.link-field input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 16px; color: var(--ink); padding: 0; }
+.link-field:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.link-clear { width: 36px; height: 36px; border: none; background: none; color: var(--ink-70); display: flex; align-items: center; justify-content: center; padding: 0; flex: none; }
+.link-clear svg { width: 16px; height: 16px; }
+.read-note { margin: 8px 4px 0; font-size: 13px; }
+.read-label-row--spaced { margin-top: 18px; }
+.page--read .shot-picker { margin-top: 8px; }

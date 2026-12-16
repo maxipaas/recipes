@@ -45,7 +45,8 @@ function toBase64(blob: Blob): Promise<string> {
 }
 
 /**
- * Schickt Text und/oder Screenshots an die Edge Function.
+ * Schickt Text und/oder Screenshots an die Edge Function. Links werden nie mitgeschickt
+ * oder abgerufen, sie bleiben in der App und werden nur als Quelle gespeichert.
  * Screenshots werden vorher verkleinert (lange Handy-Screenshots bleiben lesbar).
  * Ergebnis null = darin steht kein Rezept.
  */
