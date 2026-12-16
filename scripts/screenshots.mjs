@@ -113,6 +113,9 @@ try {
   await shot('04-zubereitung')
 
   await go('/einkaufsliste')
+  // "Erledigt" aufklappen, damit die runden Haken zu sehen sind
+  await page.click('.done-toggle')
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await shot('05-einkaufsliste')
 
   await go('/einlesen')

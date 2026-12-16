@@ -108,17 +108,11 @@ const item = (id, name, unit, aisle, contributions, checked = null) => ({
 const fromRecipe = (lr, amount, by = 'demo-user') => ({ amount, list_recipe_id: lr, created_by: by })
 const manual = (amount, by) => ({ amount, list_recipe_id: null, created_by: by })
 export const ITEMS = [
-  item('i1', 'Kirschtomaten', 'g', 'obst_gemuese', [fromRecipe('lr-gnocchi', 500)]),
   item('i2', 'Zwiebeln', null, 'obst_gemuese', [fromRecipe('lr-gnocchi', 2), fromRecipe('lr-shakshuka', 1, 'demo-partner')]),
-  item('i3', 'Paprika', null, 'obst_gemuese', [fromRecipe('lr-shakshuka', 1, 'demo-partner')]),
-  item('i4', 'Gnocchi', 'g', 'kuehlregal', [fromRecipe('lr-gnocchi', 1000)]),
-  item('i5', 'Feta', 'g', 'kuehlregal', [fromRecipe('lr-gnocchi', 400)]),
   item('i6', 'Eier', null, 'kuehlregal', [fromRecipe('lr-shakshuka', 4, 'demo-partner')]),
   item('i7', 'Hafermilch', 'ml', 'kuehlregal', [manual(1000, 'demo-partner')]),
-  item('i8', 'Tomaten', 'g', 'konserven', [fromRecipe('lr-shakshuka', 400, 'demo-partner')]),
-  item('i9', 'Kaffee', null, 'getraenke', [manual(null, 'demo-user')]),
   item('i10', 'Knoblauch', 'Zehe', 'obst_gemuese', [fromRecipe('lr-gnocchi', 4)], 'demo-partner'),
-  item('i11', 'Olivenöl', 'ml', 'trockenwaren', [fromRecipe('lr-gnocchi', 60)], 'demo-user'),
+  item('i4', 'Gnocchi', 'g', 'kuehlregal', [fromRecipe('lr-gnocchi', 1000)], 'demo-user'),
   { ...item('i12', 'Zahnpasta', null, 'drogerie', [manual(null, 'demo-user')]), list_id: 'l-drogerie' },
 ]
 
