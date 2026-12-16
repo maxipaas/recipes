@@ -267,8 +267,8 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 12px; 
   flex: 1; min-height: 0; margin: 14px -8px 10px; padding: 4px 8px 12px;
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-content: start;
   overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none;
-  animation: gallery-in .28s cubic-bezier(.2, .8, .2, 1);
 }
+.gallery--enter { animation: gallery-in .28s cubic-bezier(.2, .8, .2, 1); }
 .gallery::-webkit-scrollbar { display: none; }
 .gallery-tile {
   position: relative; aspect-ratio: 2 / 3; border: none; padding: 0; border-radius: 12px; overflow: hidden;
@@ -283,13 +283,13 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 12px; 
 }
 .gallery-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .gallery-heart { width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; color: #fff; }
-.page--book .book { animation: book-in .28s cubic-bezier(.2, .8, .2, 1); }
+.book--enter { animation: book-in .28s cubic-bezier(.2, .8, .2, 1); }
 @keyframes gallery-in { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: none; } }
 @keyframes book-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .book-card { transition: none; }
-  .gallery, .page--book .book { animation: none; }
+  .gallery--enter, .book--enter, .detail--enter .detail-hero > *, .detail--enter .detail-hero ~ * { animation: none; }
 }
 
 /* ── Stufe 3: Einkaufsliste ───────────────────────────────────────────────── */
@@ -492,7 +492,8 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 12px; 
 .cropper-foot p { margin: 0 0 10px; }
 .cropper-foot input[type=range] { width: 100%; accent-color: var(--accent); }
 
-/* Übergang Rezeptbuch ↔ Rezept: das Bild wächst bzw. schrumpft */
-::view-transition-group(recipe-hero) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-::view-transition-old(recipe-hero), ::view-transition-new(recipe-hero) { width: 100%; height: 100%; object-fit: cover; overflow: clip; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
+/* Rezept öffnen: Bild zoomt sanft heran, der Rest blendet von unten ein. Blockiert nichts. */
+.detail--enter .detail-hero > img, .detail--enter .detail-hero > .hero-placeholder { animation: hero-in .38s cubic-bezier(.2, .8, .2, 1); }
+.detail--enter .detail-hero ~ * { animation: content-in .32s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes hero-in { from { transform: scale(1.08); opacity: 0.5; } to { transform: none; opacity: 1; } }
+@keyframes content-in { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }

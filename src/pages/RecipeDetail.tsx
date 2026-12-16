@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useNavigationType, useParams } from 'react-router'
 import { BackIcon, ClockIcon, EditIcon, HeartIcon, LinkIcon, ListIcon, MinusIcon, OvenIcon, PauseIcon, PlusIcon, ThermoIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
 import { OVEN_MODES, OVEN_RACKS, cookMinutes, formatMinutes, totalMinutes, useRecipes } from '../lib/recipes'
@@ -8,11 +8,12 @@ import { formatQuantity, scaleAmount } from '../lib/units'
 import { sourcePlatform } from '../lib/url'
 import { assignGradients, placeholderGradient } from '../lib/placeholder'
 import { useKeepScreenOn } from '../lib/wakeLock'
-import { HERO, backWithTransition } from '../lib/transition'
 
 export function RecipeDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  // Nur beim Öffnen sanft einblenden, nicht beim Zurückkommen (z. B. aus "Bearbeiten").
+  const enter = useNavigationType() !== 'POP'
   const { recipes, categories, imageUrl, toggleFavorite, loaded } = useRecipes()
   const recipe = recipes.find((r) => r.id === id)
   const [servings, setServings] = useState(recipe?.servings ?? 2)
@@ -71,11 +72,11 @@ export function RecipeDetail() {
   return (
     <>
       <Orbs variant="rezeptbuch" />
-      <div className="detail">
+      <div className={enter ? 'detail detail--enter' : 'detail'}>
         <div className="detail-hero">
-          {img ? <img src={img} alt="" style={{ viewTransitionName: HERO }} />
-            : <span className="hero-placeholder" aria-hidden="true" style={{ background: placeholderGradient(recipe.id, assignGradients(recipes.map((x) => x.id))), viewTransitionName: HERO }}>{recipe.title.slice(0, 1)}</span>}
-          <button className="icon-btn glass-strong detail-back" aria-label="Zurück" onClick={() => backWithTransition(() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/')))}>
+          {img ? <img src={img} alt="" />
+            : <span className="hero-placeholder" aria-hidden="true" style={{ background: placeholderGradient(recipe.id, assignGradients(recipes.map((x) => x.id))) }}>{recipe.title.slice(0, 1)}</span>}
+          <button className="icon-btn glass-strong detail-back" aria-label="Zurück" onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/'))}>
             <BackIcon />
           </button>
           <div className="detail-actions">
