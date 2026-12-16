@@ -129,7 +129,7 @@ export function RecipeDetail() {
             <ul className="ingredients">
               {recipe.ingredients.map((i, idx) => (
                 <li key={idx}>
-                  <span>{i.name}</span>
+                  <span>{i.name}{i.note && <span className="ing-note">, {i.note}</span>}</span>
                   <span className="qty">{formatQuantity(scaleAmount(i.amount, recipe.servings, servings), i.unit)}</span>
                 </li>
               ))}

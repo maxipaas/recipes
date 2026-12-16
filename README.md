@@ -3,7 +3,7 @@
 Eine schlichte Rezepte-App als PWA: Rezeptbuch zum Durchblättern, gemeinsame Einkaufsliste
 und Einlesen von Rezepten aus TikTok-Link, Screenshot oder Text.
 
-**Stand:** Stufe 3 (gemeinsame Einkaufsliste mit Zusammenrechnen, Rezepte-Dropdown, eigenen Listen, Live-Abgleich und Abhaken ohne Netz; Rezeptbuch zum Blättern; Rezepte von Hand anlegen).
+**Stand:** Stufe 4 (Rezepte aus Text und Screenshots mit Claude Haiku einlesen; gemeinsame Einkaufsliste mit Zusammenrechnen, Rezepte-Dropdown, eigenen Listen, Live-Abgleich und Abhaken ohne Netz; Rezeptbuch zum Blättern; Rezepte von Hand anlegen).
 
 ## Technik
 
@@ -19,6 +19,7 @@ und Einlesen von Rezepten aus TikTok-Link, Screenshot oder Text.
    **Authentication → Sign In / Providers → Email:** „Confirm email“ ausschalten. Der Code beweist schon, dass die Adresse stimmt.
 4. **Authentication → URL Configuration:** Site URL auf die Adresse der App setzen.
 5. **Settings → API:** URL und anon-Schlüssel in `.env` eintragen.
+6. **Einlesen mit Claude:** Auf platform.claude.com einen API Key anlegen. In Supabase unter **Edge Functions → Secrets** als `ANTHROPIC_API_KEY` speichern (nie in die App oder ins Repo). Dann die Funktion `extract-recipe` aus `supabase/functions/extract-recipe/index.ts` anlegen und bei ihr „Verify JWT with legacy secret“ ausschalten: Sie prüft die Anmeldung selbst, dazu Haushalt und eine Nutzungsgrenze pro Person.
 
 ## Lokal starten
 

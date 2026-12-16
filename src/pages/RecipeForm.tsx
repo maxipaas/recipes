@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { BackIcon, CloseIcon, ImageIcon, PlusIcon } from '../components/icons'
 import { Orbs } from '../components/Orbs'
 import { OVEN_MODES, OVEN_RACKS, useRecipes, type OvenMode, type OvenRack, type Recipe } from '../lib/recipes'
 import { UNITS, normalizeUnit, parseAmount } from '../lib/units'
 import { normalizeSourceUrl } from '../lib/url'
+import { clearDraft, readDraft } from '../lib/extract'
 
-type Row = { key: number; amount: string; unit: string; name: string }
+type Row = { key: number; amount: string; unit: string; name: string; note: string }
 
 let nextKey = 1
-const emptyRow = (): Row => ({ key: nextKey++, amount: '', unit: '', name: '' })
+const emptyRow = (): Row => ({ key: nextKey++, amount: '', unit: '', name: '', note: '' })
 
 const numberText = (n: number | null) => (n == null ? '' : String(n).replace('.', ','))
 const toInt = (s: string) => {
@@ -46,6 +47,35 @@ export function RecipeForm() {
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const filled = useRef(false)
+  const [params] = useSearchParams()
+  // Eingelesenes Rezept: nur bei einem neuen Rezept mit ?entwurf=1.
+  const [draft] = useState(() => (!id && params.get('entwurf') ? readDraft() : null))
+
+  useEffect(() => {
+    if (!draft || filled.current) return
+    filled.current = true
+    setTitle(draft.title)
+    if (draft.servings) setServings(String(draft.servings))
+    setPrep(numberText(draft.prep_min))
+    setCook(numberText(draft.cook_min))
+    setRest(numberText(draft.rest_min))
+    setOvenTemp(numberText(draft.oven_temp))
+    setOvenMode(draft.oven_mode ?? '')
+    setOvenRack(draft.oven_rack ?? '')
+    setOvenMin(numberText(draft.oven_min))
+    setRows([
+      ...draft.ingredients.map((i) => ({
+        key: nextKey++,
+        amount: numberText(i.amount),
+        unit: normalizeUnit(i.unit) ?? '',
+        name: i.name,
+        note: i.note ?? '',
+      })),
+      emptyRow(),
+    ])
+    setSteps(draft.steps.length ? [...draft.steps, ''] : [''])
+    setSource(draft.source_url ?? '')
+  }, [draft])
 
   // Beim Bearbeiten einmal mit dem gespeicherten Rezept füllen.
   useEffect(() => {
@@ -61,7 +91,7 @@ export function RecipeForm() {
     setOvenRack(existing.oven_rack ?? '')
     setOvenMin(numberText(existing.oven_min))
     setRows([
-      ...existing.ingredients.map((i) => ({ key: nextKey++, amount: numberText(i.amount), unit: i.unit ?? '', name: i.name })),
+      ...existing.ingredients.map((i) => ({ key: nextKey++, amount: numberText(i.amount), unit: i.unit ?? '', name: i.name, note: i.note ?? '' })),
       emptyRow(),
     ])
     setSteps(existing.steps.length ? [...existing.steps, ''] : [''])
@@ -125,7 +155,7 @@ export function RecipeForm() {
       if (!r.name.trim()) return setError('Jede Zutat braucht einen Namen.')
       const amount = parseAmount(r.amount)
       if (amount != null && (Number.isNaN(amount) || amount <= 0)) return setError(`Menge bei „${r.name}“ nicht lesbar. Beispiele: 200, 1,5, 1/2`)
-      ingredients.push({ name: r.name.trim(), amount, unit: normalizeUnit(r.unit), note: null })
+      ingredients.push({ name: r.name.trim(), amount, unit: normalizeUnit(r.unit), note: r.note.trim() || null })
     }
 
     const sourceUrl = normalizeSourceUrl(source)
@@ -149,6 +179,7 @@ export function RecipeForm() {
         },
         photo,
       )
+      if (draft) clearDraft()
       // Beim Bearbeiten zurück zur Rezeptseite, damit sie nicht doppelt im Verlauf liegt.
       if (existing && (window.history.state?.idx ?? 0) > 0) navigate(-1)
       else navigate(`/rezept/${savedId}`, { replace: true })
@@ -178,9 +209,14 @@ export function RecipeForm() {
           <button type="button" className="icon-btn glass-strong" aria-label="Zurück" onClick={() => navigate(-1)}>
             <BackIcon />
           </button>
-          <h1 className="page-title page-title--small">{existing ? 'Rezept bearbeiten' : 'Neues Rezept'}</h1>
+          <h1 className="page-title page-title--small">{existing ? 'Rezept bearbeiten' : draft ? 'Eingelesenes Rezept' : 'Neues Rezept'}</h1>
           <span style={{ width: 44 }} />
         </header>
+        {draft && (
+          <p className="draft-banner glass" role="note">
+            Das hat Claude erkannt. Prüf Mengen und Schritte, ergänze Foto und Kategorien und tipp dann auf Speichern.
+          </p>
+        )}
 
         <form className="stack" onSubmit={submit} noValidate>
           <div className="photo-picker glass">
@@ -271,6 +307,12 @@ export function RecipeForm() {
                     value={r.unit} onChange={(e) => updateRow(r.key, { unit: e.target.value })} />
                   <input className="field glass" aria-label={`Zutat ${i + 1}`} placeholder="Zutat"
                     value={r.name} onChange={(e) => updateRow(r.key, { name: e.target.value })} />
+                  {r.note && (
+                    <span className="row-note">
+                      {r.note}
+                      <button type="button" aria-label={`Hinweis „${r.note}“ entfernen`} onClick={() => updateRow(r.key, { note: '' })}><CloseIcon /></button>
+                    </span>
+                  )}
                   {i < rows.length - 1 && (
                     <button type="button" className="icon-btn" aria-label={`Zutat ${r.name || i + 1} entfernen`}
                       onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}><CloseIcon /></button>

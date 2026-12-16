@@ -89,7 +89,7 @@ export function Rezeptbuch() {
         {loaded && recipes.length === 0 && (
           <section className="empty glass">
             <h2>Noch keine Rezepte</h2>
-            <p>Leg dein erstes Rezept an. Einlesen aus TikTok und Screenshots kommt in den nächsten Stufen.</p>
+            <p>Leg dein erstes Rezept von Hand an oder lies eins im Reiter „Einlesen“ aus Text oder Screenshot ein.</p>
             <Link to="/rezept/neu" className="btn-primary btn-inline">Rezept anlegen</Link>
           </section>
         )}

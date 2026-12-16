@@ -132,9 +132,10 @@ async function fetchAll(previousImages: Record<string, SignedUrl>): Promise<Cach
 // ── Fotos ───────────────────────────────────────────────────────────────────
 
 /** Verkleinert ein Foto auf höchstens 1600 px und speichert es als JPEG. */
-async function resizeImage(file: File): Promise<Blob> {
+/** Verkleinert ein Bild (auch HEIC vom iPhone) auf höchstens `max` Pixel und speichert es als JPEG. */
+export async function resizeImage(file: Blob, max = 1600): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
