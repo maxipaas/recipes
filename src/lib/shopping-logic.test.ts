@@ -111,6 +111,15 @@ describe('skipOnList', () => {
     expect(skipOnList('lauwarmes Wasser')).toBe(true)
     expect(skipOnList('Mineralwasser')).toBe(false)
   })
+  it('lässt Gewürze und Nudelwasser weg', () => {
+    for (const n of ['Salz', 'Pfeffer, frisch gemahlen', 'Salz und Pfeffer', 'Salz nach Geschmack', 'Paprikapulver', 'geräuchertes Paprikapulver',
+      'Chiliflocken', 'Kreuzkümmel', 'Zimt', 'Muskatnuss', 'Oregano', 'Knoblauchpulver', 'Kräutersalz', 'Hähnchengewürz', 'Italienische Kräuter',
+      'Nudelwasser', 'etwas Nudelwasser', 'Pastawasser', 'Backpulver']) expect(skipOnList(n), n).toBe(true)
+  })
+  it('behält frische Kräuter und normale Zutaten', () => {
+    for (const n of ['Basilikum', 'Petersilie', 'Paprika', 'rote Paprika', 'Chili', 'Ingwer', 'Kakaopulver', 'Zucker', 'Pfefferminztee', 'Spinat', 'Knoblauch'])
+      expect(skipOnList(n), n).toBe(false)
+  })
 })
 
 describe('listName', () => {

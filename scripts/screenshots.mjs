@@ -4,7 +4,7 @@
 //
 //   npm run screenshots        (braucht Google Chrome)
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -55,6 +55,15 @@ function answer(req) {
   const url = new URL(req.url())
   const path = url.pathname.slice('/sb'.length)
   const json = (body, status = 200) => req.respond({ status, contentType: 'application/json', body: JSON.stringify(body) })
+  // Fotos: signierte Adressen ausgeben, dann die Datei aus docs/demo-photos liefern
+  if (path.startsWith('/storage/v1/object/sign/recipe-images') && req.method() === 'POST') {
+    const paths = JSON.parse(req.postData() ?? '{}').paths ?? []
+    return json(paths.map((p) => ({ path: p, error: null, signedURL: `/object/sign/recipe-images/${p}?token=demo` })))
+  }
+  if (path.startsWith('/storage/v1/object/sign/recipe-images/demo/')) {
+    const file = path.split('/').pop()
+    return req.respond({ status: 200, contentType: 'image/jpeg', body: readFileSync(join("docs/demo-photos", file)) })
+  }
   if (path.startsWith('/rest/v1/rpc/')) return json(null)
   if (path.startsWith('/rest/v1/')) {
     const rows = TABLES[path.slice('/rest/v1/'.length)] ?? []
@@ -98,13 +107,11 @@ try {
   await go('/')
   await page.evaluate(() => sessionStorage.clear())
   await go('/')
+  await page.waitForFunction(() => document.querySelector('.book-card img')?.complete, { timeout: 5000 })
   await shot('01-rezeptbuch')
 
-  await page.click('button.dots')
-  await wait(500)
-  await shot('02-galerie')
-
-  await go('/rezept/r-gnocchi')
+  await go('/rezept/r-auflauf')
+  await page.waitForFunction(() => document.querySelector('.detail-hero img')?.complete, { timeout: 5000 })
   await shot('03-rezept')
   await page.evaluate(() => {
     const h = [...document.querySelectorAll('h2')].find((e) => e.textContent?.startsWith('Zubereitung'))
@@ -132,6 +139,6 @@ try {
 }
 
 // 4) Auf doppelte Auflösung verkleinern (780 px breit), das reicht für GitHub.
-for (const f of ['01-rezeptbuch', '02-galerie', '03-rezept', '04-zubereitung', '05-einkaufsliste', '06-einlesen']) {
+for (const f of ['01-rezeptbuch', '03-rezept', '04-zubereitung', '05-einkaufsliste', '06-einlesen']) {
   execFileSync('sips', ['--resampleWidth', '780', `${OUT}/${f}.png`], { stdio: 'ignore' })
 }

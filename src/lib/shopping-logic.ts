@@ -22,7 +22,36 @@ export function toBase(amount: number | null, unit: string | null): { amount: nu
 
 /** Kommt nicht auf die Liste: Wasser aus der Leitung. */
 const SKIP = new Set(['wasser', 'warmes wasser', 'kaltes wasser', 'heißes wasser', 'lauwarmes wasser', 'leitungswasser', 'eiswasser'])
-export const skipOnList = (name: string) => SKIP.has(name.trim().toLowerCase())
+
+/**
+ * Gewürze aus Rezepten kommen auch nicht auf die Liste: die hat man meist da.
+ * Frische Kräuter (Basilikum, Petersilie …) bleiben drauf, die kauft man.
+ */
+const SPICES = [
+  'salz', 'meersalz', 'pfeffer', 'paprikapulver', 'paprika edelsüß', 'paprika rosenscharf', 'geräuchertes paprikapulver',
+  'chiliflocken', 'chilipulver', 'cayennepfeffer', 'kreuzkümmel', 'cumin', 'kurkuma', 'currypulver', 'curry', 'garam masala',
+  'zimt', 'muskat', 'muskatnuss', 'nelken', 'kardamom', 'piment', 'lorbeer', 'lorbeerblatt', 'lorbeerblätter', 'koriander gemahlen',
+  'knoblauchpulver', 'zwiebelpulver', 'ingwerpulver', 'oregano', 'getrockneter oregano', 'thymian getrocknet', 'getrockneter thymian',
+  'majoran', 'italienische kräuter', 'kräuter der provence', 'gemüsebrühe pulver', 'brühpulver', 'vanillezucker', 'backpulver', 'natron',
+]
+const SPICE_SUFFIX = ['pulver', 'gewürz', 'gewürzmischung', 'flocken', 'salz', 'pfeffer']
+
+/** Nudelwasser & Co.: entsteht beim Kochen, kauft man nicht. */
+const COOKING_WATER = ['nudelwasser', 'pastawasser', 'kochwasser', 'kartoffelwasser', 'salzwasser']
+
+export function skipOnList(name: string) {
+  const n = name.trim().toLowerCase()
+    .replace(/\(.*?\)/g, '')              // "Salz (Prise)"
+    .split(/,| nach /)[0]                   // "Pfeffer, frisch gemahlen", "Salz nach Geschmack"
+    .replace(/^(etwas|1 prise|prise|frisch gemahlener|frisch gemahlen|gemahlener|gemahlen|schwarzer|weißer|grobes|gemahlenes)\s+/g, '')
+    .trim()
+  if (!n) return false
+  if (SKIP.has(n) || COOKING_WATER.some((w) => n.includes(w))) return true
+  if (/^salz (und|&) pfeffer$/.test(n)) return true
+  if (SPICES.includes(n)) return true
+  // Zusammengesetzte Wörter wie "Chilipulver", "Hähnchengewürz", "Kräutersalz"
+  return n.split(/\s+/).length <= 2 && SPICE_SUFFIX.some((s) => n.endsWith(s)) && !/(kakao|protein|puddingpulver|sahne)/.test(n)
+}
 
 // ── Eingabe "500 g Mehl", "Milch 1 l", "2 Zwiebeln", "Spülmittel" ──────────
 

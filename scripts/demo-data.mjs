@@ -1,4 +1,5 @@
-// Beispieldaten für die README-Screenshots. Selbst geschriebene Rezepte, keine echten Nutzerdaten.
+// Beispieldaten für die README-Screenshots. Keine echten Nutzerdaten.
+// Bis auf den Auflauf (aus dem eigenen Rezeptbuch, Bild aus dem verlinkten Video) selbst geschriebene Rezepte.
 const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString()
 
 export const USER = { id: 'demo-user', email: 'demo@example.com' }
@@ -10,12 +11,29 @@ export const MEMBERS = [
 
 export const CATEGORIES = [
   ['c-haupt', 'Hauptgericht'], ['c-veggie', 'Vegetarisch'], ['c-schnell', 'Schnell'],
-  ['c-frueh', 'Frühstück'], ['c-backen', 'Backen'], ['c-suppe', 'Suppe'],
+  ['c-frueh', 'Frühstück'], ['c-backen', 'Backen'], ['c-suppe', 'Suppe'], ['c-kartoffeln', 'Kartoffeln'], ['c-fisch', 'Fisch'],
 ].map(([id, name], position) => ({ id, name, position }))
 
 const ing = (amount, unit, name, note = null) => ({ amount, unit, name, note })
 
 const RECIPES_SRC = [
+  {
+    id: 'r-auflauf', title: 'Kartoffel-Spinat-Auflauf mit Fischstäbchen', servings: 4, is_favorite: true,
+    image_path: 'demo/kartoffel-spinat-auflauf.jpg', source_url: 'https://vm.tiktok.com/ZGd4vAmLN/',
+    oven_temp: 200, oven_min: 20,
+    cats: ['c-kartoffeln', 'c-fisch'],
+    ingredients: [
+      ing(1, 'kg', 'Kartoffeln'), ing(200, 'ml', 'Rama Cremefine 7 %'), ing(400, 'g', 'TK-Rahmspinat'), ing(14, 'Stück', 'Fischstäbchen'),
+      ing(100, 'g', 'Light Gouda Streukäse'), ing(null, null, 'Salz'), ing(null, null, 'Pfeffer'), ing(null, null, 'Muskat'), ing(1, null, 'Zitrone', 'optional'),
+    ],
+    steps: [
+      'Kartoffeln kochen, in eine Auflaufform geben und grob stampfen.',
+      'TK-Rahmspinat darüber verteilen und mit Salz, Pfeffer und Muskat würzen.',
+      'Light-Streukäse darübergeben und die Fischstäbchen darauf verteilen.',
+      'Rama Cremefine darübergeben und alles für ca. 20 Minuten bei 200 °C in den Ofen geben.',
+      'Wer mag, gibt anschließend noch etwas Zitronensaft darüber.',
+    ],
+  },
   {
     id: 'r-gnocchi', title: 'Ofen-Gnocchi mit Tomaten und Feta', servings: 2, is_favorite: true,
     prep_min: 10, cook_min: 25, oven_temp: 200, oven_mode: 'umluft', oven_rack: 'mitte', oven_min: 25,
@@ -84,7 +102,7 @@ const RECIPES_SRC = [
 ]
 
 export const RECIPE_ROWS = RECIPES_SRC.map((r, i) => ({
-  id: r.id, title: r.title, servings: r.servings, image_path: null, source_url: r.source_url ?? null,
+  id: r.id, title: r.title, servings: r.servings, image_path: r.image_path ?? null, source_url: r.source_url ?? null,
   prep_min: r.prep_min ?? null, cook_min: r.cook_min ?? null, rest_min: r.rest_min ?? null,
   oven_temp: r.oven_temp ?? null, oven_mode: r.oven_mode ?? null, oven_rack: r.oven_rack ?? null, oven_min: r.oven_min ?? null,
   steps: r.steps, is_favorite: r.is_favorite, created_at: ago(i * 30),

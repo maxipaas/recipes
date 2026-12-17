@@ -51,6 +51,7 @@ So I built one app for the whole path from "that looks good" to "it's in the sho
 - 🛒 **Shared shopping list**:
   - add a recipe with the current servings; add it again and the servings add up
   - the same ingredient from several recipes becomes one line, singular and plural included (*Zwiebel* and *Zwiebeln*)
+  - spices and pasta water from recipes stay off the list, and items without an amount get a sensible unit (milk in litres, flour in grams)
   - remove a recipe and only its share disappears
   - sorted by supermarket aisle, with ticked items collapsed at the bottom
   - each line shows where it comes from ("aus Shakshuka", "von Lea hinzugefügt")
@@ -61,13 +62,13 @@ So I built one app for the whole path from "that looks good" to "it's in the sho
 
 ## Screenshots
 
-| Recipe book | Gallery | Recipe |
+| Recipe book | Recipe | Steps |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/01-rezeptbuch.png" width="230"> | <img src="docs/screenshots/02-galerie.png" width="230"> | <img src="docs/screenshots/03-rezept.png" width="230"> |
-| **Steps** | **Shopping list** | **Reading a recipe** |
-| <img src="docs/screenshots/04-zubereitung.png" width="230"> | <img src="docs/screenshots/05-einkaufsliste.png" width="230"> | <img src="docs/screenshots/06-einlesen.png" width="230"> |
+| <img src="docs/screenshots/01-rezeptbuch.png" width="230"> | <img src="docs/screenshots/03-rezept.png" width="230"> | <img src="docs/screenshots/04-zubereitung.png" width="230"> |
+| **Shopping list** | **Reading a recipe** | |
+| <img src="docs/screenshots/05-einkaufsliste.png" width="230"> | <img src="docs/screenshots/06-einlesen.png" width="230"> | |
 
-<sub>Screenshots use sample data. `npm run screenshots` recreates them.</sub>
+<sub>Screenshots use sample data; the casserole is a recipe from our own book, its photo is a still from the linked recipe video. `npm run screenshots` recreates them.</sub>
 
 ## How reading a recipe works
 
@@ -122,6 +123,7 @@ supabase/
   migrations/                Tables, RLS policies and database functions
   functions/extract-recipe/  Edge Function that calls Claude
 scripts/                     Screenshot script and its sample data
+docs/demo-photos/            Photo used by the sample data
 docs/screenshots/            Images used in this README
 ```
 
