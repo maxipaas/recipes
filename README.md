@@ -151,5 +151,5 @@ Then open the deployed app in Safari on the iPhone → Share → **Add to Home S
 
 ```bash
 npm run screenshots   # recreate the README screenshots (needs Google Chrome)
-npm run icons         # regenerate the app icons from public/logo.svg
+npm run icons         # regenerate the app icons from public/logo.png
 ```

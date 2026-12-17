@@ -29,6 +29,7 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globIgnores: ['**/logo.png'], // nur Vorlage für die Icons
         runtimeCaching: [
           {
             // Rezeptfotos aus Supabase Storage. Die Adresse enthält ein Zugangs-Token,
