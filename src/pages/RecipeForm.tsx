@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { BackIcon, CloseIcon, ImageIcon, PlusIcon } from '../components/icons'
+import { BackIcon, CloseIcon, GripIcon, ImageIcon, PlusIcon } from '../components/icons'
+import { moveItem, useDragSort } from '../lib/useDragSort'
 import { Orbs } from '../components/Orbs'
 import { OVEN_MODES, OVEN_RACKS, useRecipes, type OvenMode, type OvenRack, type Recipe } from '../lib/recipes'
 import { UNITS, normalizeUnit, parseAmount } from '../lib/units'
@@ -148,6 +149,8 @@ export function RecipeForm() {
       </main>
     )
   }
+
+  const sortable = useDragSort(rows.length - 1, (from, to) => setRows((rs) => moveItem(rs, from, to)))
 
   function updateRow(key: number, patch: Partial<Row>) {
     setRows((rs) => {
@@ -358,9 +361,13 @@ export function RecipeForm() {
           <fieldset className="fieldset">
             <legend className="field-label">Zutaten für {servings || '?'} Portionen</legend>
             <datalist id="units">{UNITS.map((u) => <option key={u} value={u} />)}</datalist>
-            <div className="ingredient-rows">
+            <div className="ingredient-rows" ref={sortable.listRef}>
               {rows.map((r, i) => (
-                <div key={r.key} className="ingredient-row">
+                <div key={r.key} style={sortable.styleFor(i)}
+                  className={sortable.dragging === i ? 'ingredient-row ingredient-row--drag' : 'ingredient-row'}>
+                  {i < rows.length - 1
+                    ? <button type="button" className="drag-handle" aria-label={`${r.name || 'Zutat'} verschieben`} {...sortable.handleProps(i)}><GripIcon /></button>
+                    : <span />}
                   <input className="field glass" aria-label={`Menge ${i + 1}`} placeholder="200" inputMode="decimal"
                     value={r.amount} onChange={(e) => updateRow(r.key, { amount: e.target.value })} />
                   <input className="field glass" aria-label={`Einheit ${i + 1}`} placeholder="g" list="units" autoCapitalize="off"

@@ -198,9 +198,15 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 12px; 
 .mini-field .field { padding: 0 14px; }
 .inline-add { display: flex; gap: 8px; align-items: center; }
 .ingredient-rows { display: flex; flex-direction: column; gap: 6px; }
-.ingredient-row { display: grid; grid-template-columns: 64px 72px minmax(0, 1fr) 36px; gap: 6px; align-items: center; }
+.ingredient-row { display: grid; grid-template-columns: 24px 58px 64px minmax(0, 1fr) 32px; gap: 6px; align-items: center; }
 .ingredient-row .field { padding: 0 12px; height: 46px; }
-.ingredient-row .icon-btn { width: 36px; height: 44px; color: var(--ink-66); }
+.ingredient-row .icon-btn { width: 32px; height: 44px; color: var(--ink-66); }
+/* Griff zum Verschieben: touch-action none, damit das Ziehen nicht die Seite scrollt */
+.drag-handle { width: 24px; height: 44px; padding: 0; border: none; background: none; color: rgba(27, 23, 32, 0.38); display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+.drag-handle:active { cursor: grabbing; color: var(--accent); }
+.ingredient-row--drag { border-radius: 16px; background: rgba(255, 255, 255, 0.9); box-shadow: 0 10px 28px rgba(27, 23, 32, 0.18); }
+.ingredient-row--drag .drag-handle { color: var(--accent); }
+.ingredient-row--drag .field { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .step-inputs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .step-inputs li { display: flex; gap: 10px; align-items: flex-start; }
 .step-inputs .step-num { margin-top: 12px; }
@@ -408,8 +414,8 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 12px; 
 .page--read .manual-card { margin-top: 22px; }
 .draft-banner { margin: 0 0 12px; padding: 12px 14px; border-radius: 18px; font-size: 14px; line-height: 1.4; }
 /* Hinweis wie "light" direkt unter dem Zutatennamen, das X bleibt rechts in der ersten Zeile */
-.ingredient-row > .icon-btn { grid-column: 4; grid-row: 1; }
-.row-note { grid-column: 3; grid-row: 2; display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-width: 0; max-width: 100%; margin: -2px 0 4px 12px; font-size: 12px; color: var(--ink-70); }
+.ingredient-row > .icon-btn { grid-column: 5; grid-row: 1; }
+.row-note { grid-column: 4; grid-row: 2; display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-width: 0; max-width: 100%; margin: -2px 0 4px 12px; font-size: 12px; color: var(--ink-70); }
 .row-note > span, .row-note { overflow-wrap: anywhere; }
 .row-note button { width: 22px; height: 22px; border: none; background: none; padding: 0; color: var(--ink-70); display: flex; align-items: center; justify-content: center; }
 .row-note svg { width: 12px; height: 12px; }

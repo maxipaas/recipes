@@ -68,3 +68,9 @@ export const DiceIcon = (p: P) => (
 export const ArrowRightIcon = (p: P) => (
   <svg {...base} width={18} height={18} strokeWidth={2.2} {...p}><path d="M5 12h14" /><path d="M13 6l6 6-6 6" /></svg>
 )
+export const GripIcon = (p: P) => (
+  <svg {...base} width={20} height={20} fill="currentColor" stroke="none" {...p}>
+    <circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" />
+    <circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" />
+  </svg>
+)
