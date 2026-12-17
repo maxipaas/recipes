@@ -11,8 +11,37 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <title>Rezeptbuch</title>
+    <link rel="preload" href="/splash.webp" as="image" type="image/webp" fetchpriority="high" />
+    <style>
+      /* Start-Animation: steht im HTML, damit sie sofort da ist, noch bevor die App geladen hat. */
+      #splash {
+        position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
+        background: #FF7A45; clip-path: circle(150% at 50% 46%);
+        /* Notbremse, falls die App nicht startet: nach 6 s ausblenden */
+        animation: splash-failsafe 0s 6s forwards;
+      }
+      #splash img {
+        height: min(54vh, 440px); width: auto; transform-origin: 50% 85%;
+        filter: drop-shadow(0 18px 30px rgba(90, 30, 5, 0.28));
+        animation: splash-in .6s cubic-bezier(.3, 1.45, .55, 1) both, splash-wave .7s .6s ease-in-out both;
+      }
+      #splash.splash--out { animation: splash-close .55s cubic-bezier(.6, 0, .4, 1) forwards; }
+      #splash.splash--out img { animation: splash-shrink .4s ease-in forwards; }
+      @keyframes splash-in { from { opacity: 0; transform: translateY(40px) scale(.45); } to { opacity: 1; transform: none; } }
+      @keyframes splash-wave { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-5deg); } 65% { transform: rotate(4deg); } }
+      @keyframes splash-shrink { to { opacity: 0; transform: scale(.55); } }
+      @keyframes splash-close { from { clip-path: circle(150% at 50% 46%); } to { clip-path: circle(0% at 50% 46%); } }
+      @keyframes splash-failsafe { to { visibility: hidden; pointer-events: none; } }
+      @media (prefers-reduced-motion: reduce) {
+        #splash img { animation: none; }
+        #splash.splash--out { animation: splash-fade .2s forwards; }
+        #splash.splash--out img { animation: none; }
+        @keyframes splash-fade { to { opacity: 0; } }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" aria-hidden="true"><img src="/splash.webp" alt="" /></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
