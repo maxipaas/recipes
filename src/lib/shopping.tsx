@@ -195,30 +195,42 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
     await refresh()
   }, [ensureOnline, refresh])
 
+  /**
+   * Steht schon "Zwiebel" (alter Eintrag) oder "große Zwiebeln" auf der Liste, dessen Namen übernehmen,
+   * damit die Datenbank die Mengen in dieselbe Zeile addiert.
+   */
+  const sameAsExisting = useCallback((listId: string | undefined, name: string, unit: string | null) => {
+    const key = listName(name).toLowerCase()
+    const hit = data.items.find((it) => it.list_id === listId && (it.unit ?? 'Stück') === (unit ?? 'Stück')
+      && listName(it.name).toLowerCase() === key)
+    return hit?.name ?? name
+  }, [data.items])
+
   const addRecipe = useCallback(async (recipe: Recipe, servings: number) => {
     const items = recipe.ingredients
       .filter((i) => i.name.trim() && !skipOnList(i.name))
       .map((i) => {
         const base = toBase(scaleAmount(i.amount, recipe.servings, servings), i.unit)
-        const name = listName(i.name)
+        const name = sameAsExisting(lebensmittel?.id, listName(i.name), base.unit)
         return { name, amount: base.amount, unit: base.unit, aisle: aisleFor(name, data.aisles) }
       })
     await run((sb) => sb.rpc('add_recipe_to_list', { p_recipe_id: recipe.id, p_servings: servings, p_items: items }))
     return items.length
-  }, [run, data.aisles])
+  }, [run, data.aisles, sameAsExisting, lebensmittel?.id])
 
   const removeRecipe = useCallback((id: string) => run((sb) => sb.rpc('remove_recipe_from_list', { p_list_recipe_id: id })), [run])
 
   const addManual = useCallback(async (listId: string, text: string) => {
     const parsed = parseItemInput(text)
     if (!parsed) return
-    const name = listName(parsed.name)
+    const canonical = listName(parsed.name)
     // "Milch" ohne Angabe: gleich in Litern führen, "Mehl" in Gramm. Mit Zahl ("2 Milch") wird gezählt.
-    const base = toBase(parsed.amount, parsed.unit ?? (parsed.amount == null ? defaultUnit(name) : null))
+    const base = toBase(parsed.amount, parsed.unit ?? (parsed.amount == null ? defaultUnit(canonical) : null))
+    const name = sameAsExisting(listId, canonical, base.unit)
     await run((sb) => sb.rpc('add_manual_item', {
       p_list_id: listId, p_name: name, p_amount: base.amount, p_unit: base.unit, p_aisle: aisleFor(name, data.aisles),
     }))
-  }, [run, data.aisles])
+  }, [run, data.aisles, sameAsExisting])
 
   // Abhaken geht immer sofort, auch ohne Netz (im Laden!). Der Server bekommt es, sobald er erreichbar ist.
   const toggle = useCallback((itemId: string, checked?: boolean) => {

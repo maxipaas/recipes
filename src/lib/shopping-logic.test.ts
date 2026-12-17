@@ -137,6 +137,14 @@ describe('listName', () => {
     expect(listName('Frühlingszwiebel')).toBe('Frühlingszwiebeln')
     expect(listName('Knoblauchzehe')).toBe('Knoblauchzehen')
   })
+  it('ignoriert Größe und Frische', () => {
+    expect(listName('große Zwiebel')).toBe('Zwiebeln')
+    expect(listName('1 kleine Zwiebel'.slice(2))).toBe('Zwiebeln')
+    expect(listName('mittelgroße Zwiebeln')).toBe('Zwiebeln')
+    expect(listName('frische Petersilie')).toBe('Petersilie')
+    expect(listName('große rote Zwiebel')).toBe('rote Zwiebeln')
+    expect(listName('reife Tomate')).toBe('Tomaten')
+  })
   it('lässt alles andere in Ruhe', () => {
     expect(listName('Mehl')).toBe('Mehl')
     expect(listName('Brei')).toBe('Brei')

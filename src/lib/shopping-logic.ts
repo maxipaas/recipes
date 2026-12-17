@@ -212,8 +212,12 @@ const PLURALS: [string, string][] = [
 /** Diese nur als ganzes Wort, sonst würde "Brei" zu "Breier". */
 const WHOLE_PLURALS: Record<string, string> = { ei: 'eier' }
 
+/** Größe und Frische ändern nichts am Einkauf: "1 große Zwiebel" ist eine Zwiebel. */
+const SIZE_WORDS = /^(?:(?:sehr|ganz)\s+)?(?:groß|klein|mittelgroß|mittel|mittler|frisch|reif|halb|ganz)(?:e|er|es|en)?\s+/i
+
 export function listName(name: string): string {
-  const trimmed = name.trim().replace(/\s+/g, ' ')
+  let trimmed = name.trim().replace(/\s+/g, ' ')
+  while (SIZE_WORDS.test(trimmed) && trimmed.replace(SIZE_WORDS, '').trim()) trimmed = trimmed.replace(SIZE_WORDS, '')
   const m = trimmed.match(/^(.*?)(\S+)$/)
   if (!m) return trimmed
   const [, head, word] = m
